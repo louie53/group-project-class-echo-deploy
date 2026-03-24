@@ -2,7 +2,7 @@ import axios, { type AxiosResponse } from 'axios';
 
 const apiClient = axios.create({
   // Use VITE_API_URL if defined (e.g., Prod), otherwise fallback to the relative '/api' handled by Vite proxy (Dev).
-  baseURL: import.meta.env.VITE_API_URL as string || '/api',
+  baseURL: (import.meta.env.VITE_API_URL as string) || '/api',
   headers: {
     'Content-Type': 'application/json',
   },

@@ -23,6 +23,9 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
 
       - name: 📦 Install dependencies (Strict Check)
         # npm ci ensures the lockfile is strictly followed
