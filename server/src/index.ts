@@ -29,5 +29,5 @@ app.use('/api/users', userRoutes);
 app.use(errorHandler);
 
 app.listen(port, () => {
-  console.log(`[server]: Server is running at http://localhost:${port}`);
+  console.info(`[server]: Server is running at http://localhost:${port}`);
 });

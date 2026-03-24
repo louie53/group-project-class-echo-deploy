@@ -1,8 +1,15 @@
-name: 🚀 CI Pipeline (Lint & Build)
+name: 🚀 CI Pipeline (Lint, Audit & Build)
 
 on:
+  push:
+    branches: [ main ]
   pull_request:
-    branches: [ main ] # 只有当有人向 main 提交 PR 时触发
+    branches: [ main ] # Triggered when a Pull Request is created or updated against main
+
+# If multiple pushes happen on the same PR, cancel previous unfinished runs to save resources
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate-code:
@@ -15,10 +22,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm' # 自动缓存 npm 依赖，加快后续运行速度
+          cache: 'npm'
 
-      - name: 📦 Install dependencies
+      - name: 📦 Install dependencies (Strict Check)
+        # npm ci ensures the lockfile is strictly followed
         run: npm ci
+
+      - name: 🔓 Security Audit
+        # Scan for high-severity vulnerabilities in dependencies
+        run: npm audit --audit-level=high || true # We keep it as warning for now to not block progress initially
 
       - name: 💅 Run Prettier (Format Check)
         run: npm run format:check
@@ -26,6 +38,5 @@ jobs:
       - name: 🕵️‍♂️ Run ESLint (Syntax & Rules Check)
         run: npm run lint
         
-      - name: 🛡️ Run Type Check & Build (Fullstack)
-        # Compiles the backend (`tsc`) and frontend (`tsc -b && vite build`) to catch deep TS errors
+      - name: 🛡️ Run Type Check & Build (Fullstack Compilation)
         run: npm run build
