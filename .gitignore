@@ -1,3 +1,11 @@
-node_modules/
+# Please edit this gitignore file to suit your needs. You may
+# look at other .gitignore files in the provided examples for inspiration.
+
+.DS_Store
+node_modules
+
+# Environment variables - Edit if necessary
 .env
-dist/
+.env.*
+!.env.example
+!.env.test
