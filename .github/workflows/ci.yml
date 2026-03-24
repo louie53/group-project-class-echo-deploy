@@ -1,0 +1,31 @@
+name: 🚀 CI Pipeline (Lint & Build)
+
+on:
+  pull_request:
+    branches: [ main ] # 只有当有人向 main 提交 PR 时触发
+
+jobs:
+  validate-code:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+
+      - name: ⚙️ Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm' # 自动缓存 npm 依赖，加快后续运行速度
+
+      - name: 📦 Install dependencies
+        run: npm ci
+
+      - name: 💅 Run Prettier (Format Check)
+        run: npm run format:check
+
+      - name: 🕵️‍♂️ Run ESLint (Syntax & Rules Check)
+        run: npm run lint
+        
+      - name: 🛡️ Run Type Check & Build (Fullstack)
+        # Compiles the backend (`tsc`) and frontend (`tsc -b && vite build`) to catch deep TS errors
+        run: npm run build

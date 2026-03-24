@@ -3,6 +3,9 @@
   "private": true,
   "scripts": {
     "postinstall": "npm i --prefix client && npm i --prefix server",
-    "lint": "npm run lint --prefix client && npm run lint --prefix server"
+    "lint": "npm run lint --prefix client && npm run lint --prefix server",
+    "format": "npm run format --prefix client && npm run format --prefix server",
+    "format:check": "npm run format:check --prefix client && npm run format:check --prefix server",
+    "build": "npm run build --prefix client && npm run build --prefix server"
   }
 }
