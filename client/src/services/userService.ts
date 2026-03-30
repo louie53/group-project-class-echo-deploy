@@ -1,14 +1,19 @@
 import apiClient from './apiClient';
 
-import { type User } from '../types';
+import { type User, type ApiResponse } from '../types';
+import { logger } from '../utils/logger';
 
 // Observe how clean this file is now because the interceptor handles the errors
-// and the baseURL is already configured.
+// and type assertions are no longer needed thanks to explicit Axios generics!
 
 export const fetchUsers = async (): Promise<User[]> => {
-  // We type cast the response because interceptor bypasses AxiosResponse
-  const response = await apiClient.get<{ data: User[] }>('/users');
-  return (response as unknown as { data: User[] }).data; // Our backend returns { success: true, count: X, data: [...] }
+  try {
+    const response = await apiClient.get<unknown, ApiResponse<User[]>>('/users');
+    return response.data;
+  } catch (error) {
+    logger.error('userService -> fetchUsers', 'Failed to fetch users', error);
+    throw error;
+  }
 };
 
 export const createUser = async (userData: {
@@ -16,10 +21,20 @@ export const createUser = async (userData: {
   email: string;
   role?: string;
 }): Promise<User> => {
-  const response = await apiClient.post<{ data: User }>('/users', userData);
-  return (response as unknown as { data: User }).data;
+  try {
+    const response = await apiClient.post<unknown, ApiResponse<User>>('/users', userData);
+    return response.data;
+  } catch (error) {
+    logger.error('userService -> createUser', 'Failed to create user', error);
+    throw error;
+  }
 };
 
 export const deleteUser = async (id: string): Promise<void> => {
-  await apiClient.delete(`/users/${id}`);
+  try {
+    await apiClient.delete(`/users/${id}`);
+  } catch (error) {
+    logger.error('userService -> deleteUser', 'Failed to delete user', error);
+    throw error;
+  }
 };

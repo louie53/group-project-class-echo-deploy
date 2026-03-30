@@ -9,20 +9,89 @@ import {
   User,
   ChevronDown,
 } from 'lucide-react';
-import styles from './Header.module.css';
+
+const Styles: Record<string, React.CSSProperties> = {
+  header: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '0 24px',
+    height: '60px',
+    borderBottom: '1px solid #e0e0e0',
+    backgroundColor: '#fff',
+    fontFamily: 'sans-serif',
+    boxSizing: 'border-box',
+  },
+  leftSection: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  logoIcon: {
+    color: '#ea580c',
+  },
+  title: {
+    fontWeight: 700,
+    fontSize: '18px',
+    color: '#111827',
+  },
+  nav: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+  },
+  navItem: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '8px 16px',
+    borderRadius: '6px',
+    color: '#4b5563',
+    textDecoration: 'none',
+    fontWeight: 500,
+    fontSize: '14px',
+    transition: 'all 0.2s',
+  },
+  activeNavItem: {
+    backgroundColor: '#2563eb',
+    color: '#fff',
+  },
+  profileArea: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    marginLeft: '16px',
+    paddingLeft: '16px',
+    borderLeft: '1px solid #e5e7eb',
+    cursor: 'pointer',
+    color: '#4b5563',
+    fontSize: '14px',
+    fontWeight: 500,
+  },
+  avatar: {
+    width: '32px',
+    height: '32px',
+    borderRadius: '50%',
+    objectFit: 'cover',
+    backgroundColor: '#e5e7eb',
+  },
+};
 
 const Header: React.FC = () => {
   return (
-    <header className={styles.header}>
-      <div className={styles.leftSection}>
-        <AlarmClock className={styles.logoIcon} size={28} />
-        <span className={styles.title}>Rush Hours - Focus Room</span>
+    <header style={Styles.header}>
+      <div style={Styles.leftSection}>
+        <AlarmClock style={Styles.logoIcon} size={28} />
+        <span style={Styles.title}>Rush Hours - Focus Room</span>
       </div>
 
-      <nav className={styles.nav}>
+      <nav style={Styles.nav}>
         <NavLink
           to="/"
-          className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}
+          style={({ isActive }) => ({
+            ...Styles.navItem,
+            ...(isActive ? Styles.activeNavItem : {}),
+          })}
           end
         >
           <Home size={18} />
@@ -31,7 +100,10 @@ const Header: React.FC = () => {
 
         <NavLink
           to="/study-room"
-          className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}
+          style={({ isActive }) => ({
+            ...Styles.navItem,
+            ...(isActive ? Styles.activeNavItem : {}),
+          })}
         >
           <GraduationCap size={18} />
           <span>Study Room</span>
@@ -39,7 +111,10 @@ const Header: React.FC = () => {
 
         <NavLink
           to="/leaderboard"
-          className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}
+          style={({ isActive }) => ({
+            ...Styles.navItem,
+            ...(isActive ? Styles.activeNavItem : {}),
+          })}
         >
           <Trophy size={18} />
           <span>Leaderboard</span>
@@ -47,7 +122,10 @@ const Header: React.FC = () => {
 
         <NavLink
           to="/stats"
-          className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}
+          style={({ isActive }) => ({
+            ...Styles.navItem,
+            ...(isActive ? Styles.activeNavItem : {}),
+          })}
         >
           <BarChart2 size={18} />
           <span>Stats</span>
@@ -55,18 +133,20 @@ const Header: React.FC = () => {
 
         <NavLink
           to="/profile"
-          className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}
+          style={({ isActive }) => ({
+            ...Styles.navItem,
+            ...(isActive ? Styles.activeNavItem : {}),
+          })}
         >
           <User size={18} />
           <span>Profile</span>
         </NavLink>
 
-        <div className={styles.profileArea}>
+        <div style={Styles.profileArea}>
           <img
-            /* Using a placeholder avatar from Dicebear matching the purple aesthetic */
             src="https://api.dicebear.com/7.x/avataaars/svg?seed=Mia&backgroundColor=c0aede"
             alt="User Avatar"
-            className={styles.avatar}
+            style={Styles.avatar}
           />
           <span>You</span>
           <ChevronDown size={16} />

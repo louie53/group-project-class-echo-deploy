@@ -1,4 +1,5 @@
 import axios, { type AxiosResponse } from 'axios';
+import { logger } from '../utils/logger';
 
 const apiClient = axios.create({
   // Use VITE_API_URL if defined (e.g., Prod), otherwise fallback to the relative '/api' handled by Vite proxy (Dev).
@@ -34,15 +35,20 @@ apiClient.interceptors.response.use(
   (error) => {
     let errorMessage = 'An unexpected error occurred';
 
-    if (error.response && error.response.data && error.response.data.error) {
-      const backendError = error.response.data.error;
-      errorMessage = backendError.message;
-      console.error(
-        `[API Error] ${backendError.method} ${backendError.path} - ${backendError.statusCode}: ${backendError.message}`
-      );
-    } else if (error.request) {
-      errorMessage = 'No response received from the server. Check your network.';
-    } else {
+    if (axios.isAxiosError(error)) {
+      if (error.response && error.response.data && error.response.data.error) {
+        const backendError = error.response.data.error;
+        errorMessage = backendError.message;
+        logger.error(
+          'apiClient -> response interceptor',
+          `${backendError.method} ${backendError.path} - ${backendError.statusCode}: ${backendError.message}`
+        );
+      } else if (error.request) {
+        errorMessage = 'No response received from the server. Check your network.';
+      } else {
+        errorMessage = error.message;
+      }
+    } else if (error instanceof Error) {
       errorMessage = error.message;
     }
 

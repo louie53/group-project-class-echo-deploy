@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import User from '../models/User';
 import { AppError } from '../utils/AppError';
+import { logger } from '../utils/logger';
 
 // @desc    Get all users
 // @route   GET /api/users
@@ -10,7 +11,7 @@ export const getUsers = async (req: Request, res: Response, next: NextFunction) 
     // Normalize success response structure
     res.status(200).json({ success: true, count: users.length, data: users });
   } catch (error) {
-    console.error(error);
+    logger.error('userController -> getUsers', 'Error retrieving users', error);
     next(new AppError('Failed to retrieve users from the database', 500));
   }
 };
@@ -37,7 +38,7 @@ export const createUser = async (
     const newUser = await User.create({ name, email, role });
     res.status(201).json({ success: true, data: newUser });
   } catch (error) {
-    console.error(error);
+    logger.error('userController -> createUser', 'Error creating user', error);
     next(new AppError('Failed to create user', 500));
   }
 };
@@ -59,7 +60,7 @@ export const deleteUser = async (
 
     res.status(200).json({ success: true, message: 'User deleted successfully' });
   } catch (error) {
-    console.error(error);
+    logger.error('userController -> deleteUser', 'Error deleting user', error);
     next(new AppError(`Invalid user ID or deletion failed`, 400));
   }
 };

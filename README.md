@@ -46,7 +46,7 @@ We maintain a strict separation of concerns. Both `client` and `server` follow s
 - `pages/`: Top-level route components.
 - `hooks/`: Custom React hooks for reusable stateful logic.
 - `services/`: API interaction logic. **All Axios requests must be defined here**.
-- `types/`: Global TypeScript interfaces and types.
+- `types/`: Modular TypeScript interfaces. Export feature-specific types (e.g., `user.ts`) and centralize them in `index.ts` (Barrel Export).
 - `utils/`: Reusable helper functions and formatting utilities.
 
 ### Backend (`server/src/`)
@@ -56,7 +56,7 @@ We maintain a strict separation of concerns. Both `client` and `server` follow s
 - `routes/`: Express route definitions connecting endpoints to controllers.
 - `services/`: (Optional) Complex business logic extracted from controllers.
 - `middleware/`: Custom Express middlewares (e.g., authentication, error handling).
-- `types/`: Global TypeScript interfaces and types.
+- `types/`: Modular TypeScript interfaces. Export feature-specific types and centralize them in `index.ts`.
 - `utils/`: General helper functions.
 
 ---
@@ -79,7 +79,7 @@ We maintain a strict separation of concerns. Both `client` and `server` follow s
 
 #### 3. Styling Rules
 - **Global:** `index.css` is for global resets and CSS variables.
-- **Component Styling:** Use CSS Modules (e.g., `Component.module.css`) to prevent class name collisions in a team environment.
+- **Component Styling:** Use the Component-Level `Styles` object pattern (`const Styles: Record<string, React.CSSProperties> = {...}`). This keeps styles self-contained, typed, and extremely fast to develop without the clutter of `.module.css` or direct inline style attributes in JSX.
 
 ### Backend Development Workflow
 
@@ -118,6 +118,7 @@ We enforce strict TypeScript and formatting standards.
 - **No `any` Types:** The use of `any` is strictly prohibited. Define explicit interfaces.
 - **Unused Variables:** Unused variables or imports will trigger errors.
 - **Strict React Hooks:** Rules of Hooks must be followed strictly.
+- **Custom Logger Only (No Console):** Native `console.*` usage is discouraged. All system alerts, tracking, and error logging must use the custom `logger` utility (`src/utils/logger.ts`). This ensures logs are uniformly formatted with timestamps and file/method contexts (e.g., `logger.error('userService -> fetchUsers', 'Failed', error)`).
 
 ---
 

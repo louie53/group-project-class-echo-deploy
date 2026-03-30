@@ -16,6 +16,7 @@ import connectDB from './config/db';
 connectDB();
 
 import { errorHandler } from './middleware/errorHandler';
+import { logger } from './utils/logger';
 import userRoutes from './routes/userRoutes';
 
 // Routes
@@ -29,5 +30,5 @@ app.use('/api/users', userRoutes);
 app.use(errorHandler);
 
 app.listen(port, () => {
-  console.info(`[server]: Server is running at http://localhost:${port}`);
+  logger.info('server', `Server is running at http://localhost:${port}`);
 });

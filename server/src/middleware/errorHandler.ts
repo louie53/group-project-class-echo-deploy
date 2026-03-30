@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { logger } from '../utils/logger';
 import { AppError } from '../utils/AppError';
 
 // Global error handling middleware for Express
@@ -26,7 +27,7 @@ export const errorHandler = (
   };
 
   // Log to console for backend debugging
-  console.error(`[ERROR] ${req.method} ${req.originalUrl} >> ${err.message}`);
+  logger.error('errorHandler', `${req.method} ${req.originalUrl} >> ${err.message}`);
 
   res.status(statusCode).json(errorResponse);
 };
