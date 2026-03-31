@@ -1,17 +1,92 @@
-body {
-  margin: 0;
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell',
-    'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  background-color: #f9fafb;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-surface-dim text-text font-sans antialiased;
+    margin: 0;
+  }
+  code {
+    font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+  }
+  * {
+    box-sizing: border-box;
+  }
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
-}
+@layer components {
+  /* Buttons */
+  .btn-primary {
+    @apply bg-primary-600 text-white px-5 py-2.5 rounded-md font-medium cursor-pointer transition-colors duration-200 hover:bg-primary-700 shadow-sm border-none flex items-center justify-center gap-2;
+  }
 
-* {
-  box-sizing: border-box;
+  .btn-secondary {
+    @apply bg-white text-text border border-surface-border px-5 py-2.5 rounded-md font-medium cursor-pointer transition-all duration-200 hover:bg-surface-dim hover:text-primary-600 shadow-sm flex items-center justify-center gap-2;
+  }
+
+  .btn-danger {
+    @apply bg-danger-50 text-danger-600 border border-danger-50 px-3 py-2 rounded-md font-medium text-sm cursor-pointer transition-colors duration-200 hover:bg-red-100 hover:text-danger-700 hover:border-red-200;
+  }
+
+  /* Layout Containers */
+  .page-container {
+    @apply w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8;
+  }
+
+  /* Cards & Surfaces */
+  .card {
+    @apply bg-surface p-6 rounded-lg shadow-sm border border-surface-border transition-shadow hover:shadow-md;
+  }
+
+  .card-header {
+    @apply flex justify-between items-center mb-4 pb-4 border-b border-surface-border;
+  }
+
+  /* Form Elements */
+  .form-group {
+    @apply flex flex-col gap-2 mb-4;
+  }
+
+  .form-label {
+    @apply text-sm font-medium text-text-muted;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-2.5 bg-white border border-surface-border rounded-md text-sm text-text outline-none transition-all placeholder:text-gray-400 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500;
+  }
+
+  .form-error {
+    @apply text-sm font-medium text-danger-600 mt-1;
+  }
+
+  /* Typography */
+  .heading-1 {
+    @apply text-3xl font-bold text-text tracking-tight;
+  }
+
+  .heading-2 {
+    @apply text-2xl font-semibold text-text tracking-tight;
+  }
+
+  .heading-3 {
+    @apply text-xl font-medium text-text;
+  }
+
+  .body-text {
+    @apply text-base text-text-muted leading-relaxed;
+  }
+
+  /* Badges & Tags */
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-border text-text;
+  }
+
+  .badge-primary {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-50 text-primary-700;
+  }
+
+  .badge-success {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-50 text-success-700;
+  }
 }

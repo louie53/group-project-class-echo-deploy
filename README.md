@@ -78,8 +78,8 @@ We maintain a strict separation of concerns. Both `client` and `server` follow s
 4. Consume the hook/service in your UI Component.
 
 #### 3. Styling Rules
-- **Global:** `index.css` is for global resets and CSS variables.
-- **Component Styling:** Use the Component-Level `Styles` object pattern (`const Styles: Record<string, React.CSSProperties> = {...}`). This keeps styles self-contained, typed, and extremely fast to develop without the clutter of `.module.css` or direct inline style attributes in JSX.
+- **Global:** `index.css` is for global resets, variables, and the `@tailwind` directives.
+- **Component Styling:** Use **Tailwind CSS** for all styling. Rely on standard utility classes (`className="flex px-4 ..."`) to keep components highly performant, responsive, and completely self-contained without needing separate CSS files.
 
 ### Backend Development Workflow
 

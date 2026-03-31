@@ -2,26 +2,11 @@ import React from 'react';
 import { Outlet } from 'react-router-dom';
 import Header from './Header';
 
-const Styles: Record<string, React.CSSProperties> = {
-  layoutContainer: {
-    display: 'flex',
-    flexDirection: 'column',
-    minHeight: '100vh',
-    width: '100%',
-  },
-  mainContent: {
-    flex: 1,
-    padding: '32px 48px',
-    backgroundColor: '#f9fafb',
-    boxSizing: 'border-box',
-  },
-};
-
 const Layout: React.FC = () => {
   return (
-    <div style={Styles.layoutContainer}>
+    <div className="flex flex-col min-h-screen w-full">
       <Header />
-      <main style={Styles.mainContent}>
+      <main className="flex-1 py-8 px-12 bg-gray-50 box-border">
         <Outlet />
       </main>
     </div>

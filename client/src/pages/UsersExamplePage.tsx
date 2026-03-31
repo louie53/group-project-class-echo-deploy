@@ -1,108 +1,6 @@
 import { useState } from 'react';
 import { useUsers } from '../hooks/useUsers';
 
-const Styles: Record<string, React.CSSProperties> = {
-  container: {
-    maxWidth: '800px',
-    margin: '0 auto',
-  },
-  header: {
-    borderBottom: '1px solid #e5e7eb',
-    paddingBottom: '24px',
-    marginBottom: '24px',
-  },
-  title: {
-    fontSize: '24px',
-    fontWeight: 700,
-    color: '#111827',
-    margin: '0 0 8px 0',
-  },
-  subtitle: {
-    color: '#6b7280',
-    margin: 0,
-  },
-  addForm: {
-    background: '#fff',
-    padding: '24px',
-    borderRadius: '8px',
-    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-    marginBottom: '32px',
-    display: 'flex',
-    gap: '16px',
-    alignItems: 'flex-end',
-  },
-  inputGroup: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-    flex: 1,
-  },
-  label: {
-    fontSize: '14px',
-    fontWeight: 500,
-    color: '#374151',
-  },
-  input: {
-    padding: '10px 12px',
-    border: '1px solid #d1d5db',
-    borderRadius: '6px',
-    fontSize: '14px',
-    outline: 'none',
-  },
-  submitBtn: {
-    background: '#2563eb',
-    color: 'white',
-    border: 'none',
-    padding: '10px 20px',
-    borderRadius: '6px',
-    fontWeight: 500,
-    cursor: 'pointer',
-    height: '42px',
-    transition: 'background 0.2s',
-  },
-  userList: {
-    display: 'grid',
-    gap: '16px',
-  },
-  userCard: {
-    background: '#fff',
-    padding: '20px',
-    borderRadius: '8px',
-    boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    border: '1px solid #e5e7eb',
-  },
-  userInfoH3: {
-    margin: '0 0 4px 0',
-    fontSize: '16px',
-    fontWeight: 600,
-    color: '#111827',
-  },
-  userInfoP: {
-    margin: 0,
-    color: '#6b7280',
-    fontSize: '14px',
-  },
-  deleteBtn: {
-    background: '#fee2e2',
-    color: '#dc2626',
-    border: 'none',
-    padding: '8px 12px',
-    borderRadius: '6px',
-    fontWeight: 500,
-    cursor: 'pointer',
-    transition: 'all 0.2s',
-  },
-  errorText: {
-    color: '#dc2626',
-    marginTop: '-20px',
-    marginBottom: '20px',
-    fontSize: '14px',
-  },
-};
-
 const UsersExamplePage = () => {
   const { users, loading, error, handleCreateUser, handleDeleteUser } = useUsers();
 
@@ -128,22 +26,25 @@ const UsersExamplePage = () => {
     }
   };
 
-  if (loading) return <div style={Styles.container}>Loading users...</div>;
-  if (error) return <div style={Styles.container}>Error: {error}</div>;
+  if (loading) return <div className="max-w-[800px] mx-auto text-gray-700">Loading users...</div>;
+  if (error) return <div className="max-w-[800px] mx-auto text-red-600">Error: {error}</div>;
 
   return (
-    <div style={Styles.container}>
-      <header style={Styles.header}>
-        <h1 style={Styles.title}>Users End-to-End Example</h1>
-        <p style={Styles.subtitle}>
+    <div className="max-w-[800px] mx-auto">
+      <header className="border-b border-gray-200 pb-6 mb-6">
+        <h1 className="text-2xl font-bold text-gray-900 m-0 mb-2">Users End-to-End Example</h1>
+        <p className="text-gray-500 m-0">
           This page demonstrates a complete flow from the UI to the MongoDB database using Axios and
           Express.
         </p>
       </header>
 
-      <form style={Styles.addForm} onSubmit={onSubmit}>
-        <div style={Styles.inputGroup}>
-          <label htmlFor="name" style={Styles.label}>
+      <form
+        className="bg-white p-6 rounded-lg shadow-sm border border-gray-100 mb-8 flex gap-4 items-end"
+        onSubmit={onSubmit}
+      >
+        <div className="flex flex-col gap-2 flex-1">
+          <label htmlFor="name" className="text-sm font-medium text-gray-700">
             Full Name
           </label>
           <input
@@ -152,11 +53,11 @@ const UsersExamplePage = () => {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="John Doe"
-            style={Styles.input}
+            className="px-3 py-2.5 border border-gray-300 rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
           />
         </div>
-        <div style={Styles.inputGroup}>
-          <label htmlFor="email" style={Styles.label}>
+        <div className="flex flex-col gap-2 flex-1">
+          <label htmlFor="email" className="text-sm font-medium text-gray-700">
             Email Address
           </label>
           <input
@@ -165,28 +66,40 @@ const UsersExamplePage = () => {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="john@example.com"
-            style={Styles.input}
+            className="px-3 py-2.5 border border-gray-300 rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent transition-all"
           />
         </div>
-        <button type="submit" style={Styles.submitBtn}>
+        <button
+          type="submit"
+          className="bg-blue-600 text-white border-none px-5 py-2.5 rounded-md font-medium cursor-pointer h-[42px] transition-colors duration-200 hover:bg-blue-700 shadow-sm"
+        >
           Add User
         </button>
       </form>
-      {submitError && <p style={Styles.errorText}>{submitError}</p>}
+      {submitError && <p className="text-red-600 -mt-5 mb-5 text-sm font-medium">{submitError}</p>}
 
-      <div style={Styles.userList}>
+      <div className="grid gap-4">
         {users.length === 0 ? (
-          <p>No users found in the database. Add one above!</p>
+          <p className="text-gray-500 text-center py-8 bg-gray-50 rounded-lg border border-dashed border-gray-200">
+            No users found in the database. Add one above!
+          </p>
         ) : (
           users.map((user) => (
-            <div key={user._id} style={Styles.userCard}>
+            <div
+              key={user._id}
+              className="bg-white p-5 rounded-lg shadow-sm flex justify-between items-center border border-gray-200 transition-colors hover:border-blue-200"
+            >
               <div>
-                <h3 style={Styles.userInfoH3}>{user.name}</h3>
-                <p style={Styles.userInfoP}>
-                  {user.email} • Role: {user.role}
+                <h3 className="m-0 mb-1 text-base font-semibold text-gray-900">{user.name}</h3>
+                <p className="m-0 text-gray-500 text-sm">
+                  {user.email} • Role:{' '}
+                  <span className="font-medium text-gray-700">{user.role}</span>
                 </p>
               </div>
-              <button onClick={() => handleDeleteUser(user._id)} style={Styles.deleteBtn}>
+              <button
+                onClick={() => handleDeleteUser(user._id)}
+                className="bg-red-50 text-red-600 border border-red-100 px-3 py-2 rounded-md font-medium text-sm cursor-pointer transition-colors duration-200 hover:bg-red-100 hover:text-red-700 hover:border-red-200"
+              >
                 Delete
               </button>
             </div>
