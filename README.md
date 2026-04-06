@@ -19,6 +19,7 @@ Welcome to the Class Echo project repository. This document outlines the project
 2. **Setup Environment Variables:**
    - Client: Create a `.env` file in the `client/` directory (e.g., for `VITE_API_URL`).
    - Server: Create a `.env` file in the `server/` directory (e.g., for `PORT`, `MONGO_URI`).
+   > **Note:** The database connection string (`MONGODB_URI`) is not committed to the repository. Please obtain it from the group chat and place it in `server/.env`.
 
 3. **Run the Project (Development):**
    Open two terminal windows:
