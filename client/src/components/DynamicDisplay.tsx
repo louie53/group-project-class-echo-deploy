@@ -22,20 +22,20 @@ interface Seat {
   height: number;
 }
 
-/** 每张精灵图的微调配置 */
+/** Per-sprite tuning config */
 interface SpriteConfig {
   src: string;
-  /** 精灵图宽度占背景图宽度的百分比 */
+  /** Sprite width as percentage of background image width */
   scale: number;
-  /** 精灵图锚点相对于座位中心的偏移（百分比，相对背景图尺寸） */
+  /** Sprite anchor offset from seat center (%, relative to background image) */
   offsetX: number;
   offsetY: number;
-  /** 对话框相对于精灵图中心的偏移（百分比，相对背景图尺寸） */
+  /** Bubble offset from sprite center (%, relative to background image) */
   bubbleOffsetX: number;
   bubbleOffsetY: number;
 }
 
-/** 入座角色的展示信息（mock） */
+/** Seated character display info (mock) */
 interface CharacterInfo {
   nickname: string;
   nationality: string;
@@ -43,7 +43,7 @@ interface CharacterInfo {
   thoughts: string[];
 }
 
-/** 已入座的角色 */
+/** Seated character state */
 interface SeatedCharacter {
   seatId: string;
   sprite: SpriteConfig;
@@ -54,22 +54,22 @@ const IMAGE_WIDTH = 2816;
 const IMAGE_HEIGHT = 1536;
 
 /**
- * 对话框设计基准宽度：按定位层 1000px 宽来设计固定 px 值，
- * 运行时通过 transform: scale() 整体缩放
+ * Bubble design base width: design with fixed px values at this base,
+ * scaled at runtime via transform: scale()
  */
 const BUBBLE_DESIGN_BASE = 2450;
-/** 对话框设计稿宽度（px，基于 1000px 基准） */
+/** Bubble design width (px, based on design base) */
 const BUBBLE_DESIGN_WIDTH = 120;
 
-// hover 时对话框放大倍数
+// Bubble hover scale multiplier
 const BUBBLE_HOVER_SCALE = 1.8;
 
-// 轮播间隔（毫秒）
+// Carousel interval (ms)
 const CAROUSEL_INTERVAL = 4000;
-// 淡入淡出时间（毫秒）
+// Fade in/out duration (ms)
 const FADE_DURATION = 300;
 
-// 像素坐标转百分比
+// Convert pixel coordinates to percentages
 const toPercent = (seats: Seat[]): Seat[] =>
   seats.map((s) => ({
     id: s.id,
@@ -157,7 +157,7 @@ const SEATS = toPercent(SEATS_RAW);
 
 const IMAGE_ASPECT = IMAGE_WIDTH / IMAGE_HEIGHT;
 
-// 精灵图列表，点击座位时轮流分配
+// Sprite list, assigned in round-robin when clicking seats
 const SPRITE_LIST: SpriteConfig[] = [
   {
     src: character1,
@@ -209,7 +209,7 @@ const SPRITE_LIST: SpriteConfig[] = [
   },
 ];
 
-// Mock 信息池，点击座位时依次分配，thoughts 长短不一用于测试轮播
+// Mock info pool, assigned sequentially; thoughts vary in length to test carousel
 const MOCK_INFOS: CharacterInfo[] = [
   {
     nickname: 'Alice',
@@ -270,7 +270,7 @@ const MOCK_INFOS: CharacterInfo[] = [
 ];
 
 /**
- * 根据容器尺寸计算 object-fit: contain 下图片的实际渲染区域
+ * Calculate the actual image render area under object-fit: contain
  */
 const getImageRect = (containerW: number, containerH: number) => {
   const containerAspect = containerW / containerH;
@@ -292,7 +292,7 @@ const getImageRect = (containerW: number, containerH: number) => {
 };
 
 /**
- * 将鼠标坐标（相对容器）换算为图片百分比坐标，并判断是否命中某个座位
+ * Convert mouse coordinates (relative to container) to image percentage and hit-test seats
  */
 const hitTestSeat = (
   mouseX: number,
@@ -323,7 +323,7 @@ const hitTestSeat = (
   return null;
 };
 
-/** 单个入座角色：精灵图 + 对话框（方案 B：固定设计尺寸 + transform scale） */
+/** Single seated character: sprite + speech bubble (Plan B: fixed design size + transform scale) */
 const SeatCharacterView: React.FC<{
   character: SeatedCharacter;
   seat: Seat;
@@ -334,14 +334,14 @@ const SeatCharacterView: React.FC<{
   const [opacity, setOpacity] = useState(1);
   const [hovered, setHovered] = useState(false);
 
-  // 轮播
+  // Carousel
   useEffect(() => {
     if (info.thoughts.length <= 1) return;
 
     const timer = setInterval(() => {
-      // 先淡出
+      // Fade out first
       setOpacity(0);
-      // 淡出结束后切换内容并淡入
+      // After fade out, switch content and fade in
       setTimeout(() => {
         setCurrentIndex((prev) => (prev + 1) % info.thoughts.length);
         setOpacity(1);
@@ -351,20 +351,20 @@ const SeatCharacterView: React.FC<{
     return () => clearInterval(timer);
   }, [info.thoughts.length]);
 
-  // 精灵图锚点 = 座位中心 + 偏移
+  // Sprite anchor = seat center + offset
   const centerX = seat.x + seat.width / 2 + sprite.offsetX;
   const centerY = seat.y + seat.height / 2 + sprite.offsetY;
 
-  // 对话框位置 = 精灵图中心 + 对话框偏移
+  // Bubble position = sprite center + bubble offset
   const bubbleX = centerX + sprite.bubbleOffsetX;
   const bubbleY = centerY + sprite.bubbleOffsetY;
 
-  // 方案 B 核心：整体缩放比 = 定位层实际宽度 / 设计基准宽度
+  // Plan B core: scale factor = overlay actual width / design base width
   const scaleFactor = overlayWidth / BUBBLE_DESIGN_BASE;
 
   return (
     <>
-      {/* 对话框 */}
+      {/* Speech bubble */}
       <div
         className="pointer-events-auto"
         onMouseEnter={() => setHovered(true)}
@@ -405,7 +405,7 @@ const SeatCharacterView: React.FC<{
         </div>
       </div>
 
-      {/* 精灵图 */}
+      {/* Sprite */}
       <img
         src={sprite.src}
         alt={info.nickname}
@@ -428,7 +428,7 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({ roomName, users }) => {
   const [overlayWidth, setOverlayWidth] = useState(0);
   const mockIndexRef = useRef(0);
 
-  // 计算定位层的位置和大小，使其与图片渲染区域重合
+  // Calculate overlay position and size to match the image render area
   const updateOverlay = useCallback(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -516,7 +516,7 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({ roomName, users }) => {
           className="w-full h-full object-contain pointer-events-none"
         />
 
-        {/* 定位层：与图片渲染区域重合 */}
+        {/* Positioning overlay: aligned with image render area */}
         <div style={overlayStyle} className="pointer-events-none">
           {seatedCharacters.map((char) => {
             const seat = SEATS.find((s) => s.id === char.seatId);
