@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
 // import Home from './pages/Home'; // We will create this
 import UsersExamplePage from './pages/UsersExamplePage';
+import FocusRoomPage from './pages/FocusRoomPage';
 
 // Temporary placeholders until we create the actual pages
 const Home = () => (
@@ -20,7 +21,8 @@ function App() {
         <Route path="/" element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="users-example" element={<UsersExamplePage />} />
-          {/* Add more routes here as needed (e.g., /study-room, /leaderboard) */}
+          <Route path="study-room" element={<FocusRoomPage />} />
+          {/* Add more routes here as needed (e.g., /leaderboard) */}
           <Route
             path="*"
             element={
