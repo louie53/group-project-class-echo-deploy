@@ -133,37 +133,32 @@
   user-select: none;
 }
 
-/* ── Building hot-zone buttons — with subtle hover border ── */
+/* ── Building hot-zone buttons — invisible overlay (no border) ── */
 .campus-zone {
   position: absolute;
   background: transparent;
-  border: 2px solid transparent;
+  border: none;
   border-radius: 10px;
   cursor: pointer;
   padding: 0;
-  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  outline: none;
+  transition: background 0.18s ease;
 }
 
-.campus-zone:hover,
 .campus-zone--active {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: var(--zone-color, #6366f1);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--zone-color, #6366f1) 18%, transparent),
-    inset 0 0 20px rgba(255,255,255,0.06);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 /* ── Speech-bubble hover card ── */
 .campus-bubble {
   position: absolute;
-  /* Default: bubble appears ABOVE the building */
-  width: 280px;
+  width: 560px;
   background: #ffffff;
-  border-radius: 18px;
+  border-radius: 20px;
   box-shadow:
-    0 12px 40px rgba(0, 0, 0, 0.22),
-    0 4px 12px rgba(0, 0, 0, 0.12),
-    0 0 0 1px rgba(0,0,0,0.05);
+    0 20px 60px rgba(0, 0, 0, 0.28),
+    0 6px 20px rgba(0, 0, 0, 0.14),
+    0 0 0 1px rgba(0,0,0,0.06);
   z-index: 60;
   overflow: hidden;
   pointer-events: auto;
@@ -274,16 +269,16 @@
   text-transform: uppercase;
 }
 
-/* Room list */
+/* Room list — 2-column card grid */
 .campus-bubble-list {
   list-style: none;
   margin: 0;
-  padding: 0 0.5rem 0.6rem;
-  max-height: 200px;
+  padding: 0.4rem 0.75rem 0.75rem;
+  max-height: 340px;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
 }
 
 .campus-bubble-empty {
@@ -291,54 +286,77 @@
   color: #94a3b8;
   text-align: center;
   padding: 0.75rem;
+  grid-column: 1 / -1;
 }
 
+/* Room card button */
 .campus-bubble-room {
   width: 100%;
   display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.45rem 0.55rem;
-  background: transparent;
-  border: 1.5px solid transparent;
-  border-radius: 9px;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  background: #f8fafc;
+  border: 1.5px solid #e8ecf0;
+  border-radius: 12px;
   cursor: pointer;
   text-align: left;
   font-family: 'Inter', sans-serif;
-  transition: background 0.12s, border-color 0.12s, transform 0.1s;
+  overflow: hidden;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
 }
 .campus-bubble-room:hover {
-  background: #fff;
   border-color: var(--bubble-color, #6366f1);
-  transform: translateX(3px);
-  box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+}
+
+/* Classroom illustration area */
+.campus-bubble-room-img {
+  width: 100%;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--bubble-color, #6366f1) 18%, #f0f4ff),
+    color-mix(in srgb, var(--bubble-color, #6366f1) 8%, #fafbff)
+  );
+  flex-shrink: 0;
+}
+.campus-bubble-room-img svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Room card info section */
+.campus-bubble-room-info {
+  padding: 0.4rem 0.55rem 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .campus-bubble-room-num {
-  font-size: 0.65rem;
+  font-size: 0.6rem;
   font-weight: 800;
-  padding: 0.15rem 0.4rem;
-  border-radius: 5px;
-  min-width: 30px;
-  text-align: center;
-  flex-shrink: 0;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  align-self: flex-start;
+  letter-spacing: 0.03em;
 }
 
 .campus-bubble-room-name {
-  flex: 1;
-  font-size: 0.8rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: #334155;
+  line-height: 1.25;
 }
 
 .campus-bubble-room-arrow {
-  font-size: 0.75rem;
-  color: #cbd5e1;
-  transition: color 0.12s, transform 0.12s;
-}
-.campus-bubble-room:hover .campus-bubble-room-arrow {
-  color: var(--bubble-color, #6366f1);
-  transform: translateX(2px);
+  display: none;
 }
 
 /* Base tail style */

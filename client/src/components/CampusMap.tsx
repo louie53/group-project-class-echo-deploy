@@ -184,6 +184,10 @@ export default function CampusMap() {
 
   // ── Wheel zoom (zoom at cursor) ──
   const handleWheel = useCallback((e: WheelEvent) => {
+    // If the scroll originated inside the bubble card, let it scroll naturally
+    const target = e.target as HTMLElement;
+    if (target.closest('.campus-bubble')) return;
+
     e.preventDefault();
     const cont = containerRef.current;
     if (!cont) return;
@@ -265,27 +269,30 @@ export default function CampusMap() {
     const screenCenterY     = ((activeBuilding.y + activeBuilding.h / 2) / 100) * ch * scale + translate.y;
     const screenCenterX     = ((activeBuilding.x + activeBuilding.w / 2) / 100) * cw * scale + translate.x;
 
-    const bubbleWidth = 280;
+    const bubbleWidth = 560;
     
     // Default: choose based on which half of the screen the building is in
     let showRight = screenCenterX < cw / 2;
     
-    let leftPos = showRight ? buildingRightEdge + 12 : buildingLeftEdge - bubbleWidth - 12;
+    let leftPos = showRight ? buildingRightEdge + 16 : buildingLeftEdge - bubbleWidth - 16;
 
     // Failsafe clamping for edge cases
-    if (showRight && leftPos + bubbleWidth > cw - 12) {
+    if (showRight && leftPos + bubbleWidth > cw - 16) {
       showRight = false;
-      leftPos = buildingLeftEdge - bubbleWidth - 12;
-    } else if (!showRight && leftPos < 12) {
+      leftPos = buildingLeftEdge - bubbleWidth - 16;
+    } else if (!showRight && leftPos < 16) {
       showRight = true;
-      leftPos = buildingRightEdge + 12;
+      leftPos = buildingRightEdge + 16;
     }
 
+    // Final horizontal clamp so bubble never goes off-screen
+    leftPos = clamp(leftPos, 12, cw - bubbleWidth - 12);
+
     // Clamp Y to stay on screen (vertically centered)
-    const halfHeight = 160; // Approximate half height of bubble
+    const halfHeight = 220; // Generous half height of bubble
     let clampedY = screenCenterY;
-    if (clampedY - halfHeight < 16) clampedY = halfHeight + 16;
-    if (clampedY + halfHeight > ch - 16) clampedY = ch - halfHeight - 16;
+    if (clampedY - halfHeight < 8) clampedY = halfHeight + 8;
+    if (clampedY + halfHeight > ch - 8) clampedY = ch - halfHeight - 8;
 
     const tailOffset = screenCenterY - clampedY;
 
@@ -367,6 +374,7 @@ export default function CampusMap() {
             style={bubbleState.style}
             onMouseEnter={cancelHide}
             onMouseLeave={scheduleHide}
+            onWheel={(e) => e.stopPropagation()}
           >
             <div className="campus-bubble-header" style={{ backgroundColor: activeBuilding.color }}>
               <span className="campus-bubble-icon">{activeBuilding.icon}</span>
@@ -407,6 +415,8 @@ export default function CampusMap() {
                 const dash = room.indexOf('–');
                 const num = dash >= 0 ? room.slice(0, dash).trim() : room;
                 const name = dash >= 0 ? room.slice(dash + 1).trim() : '';
+                // deterministic hue offset per room for illustration variety
+                const hueShift = (num.charCodeAt(0) || 0) % 60;
                 return (
                   <li key={room}>
                     <button
@@ -416,12 +426,41 @@ export default function CampusMap() {
                         alert(`Selected: ${room}\n(Session creation coming in next ticket)`);
                       }}
                     >
-                      <span
-                        className="campus-bubble-room-num"
-                        style={{ color: activeBuilding.color, background: `${activeBuilding.color}1a` }}
-                      >{num}</span>
-                      <span className="campus-bubble-room-name">{name}</span>
-                      <span className="campus-bubble-room-arrow">→</span>
+                      {/* Virtual classroom illustration */}
+                      <div className="campus-bubble-room-img">
+                        <svg viewBox="0 0 200 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                          {/* room floor */}
+                          <rect x="0" y="0" width="200" height="90" fill="none" />
+                          {/* back wall whiteboard */}
+                          <rect x="20" y="10" width="160" height="38" rx="3" fill="white" fillOpacity="0.55" />
+                          <rect x="24" y="14" width="152" height="30" rx="2" fill="white" fillOpacity="0.35" />
+                          {/* writing lines on board */}
+                          <line x1="32" y1="22" x2="110" y2="22" stroke={activeBuilding?.color ?? '#6366f1'} strokeWidth="1.4" strokeOpacity="0.6" />
+                          <line x1="32" y1="28" x2="88" y2="28" stroke={activeBuilding?.color ?? '#6366f1'} strokeWidth="1.4" strokeOpacity="0.4" />
+                          <line x1="32" y1="34" x2="100" y2="34" stroke={activeBuilding?.color ?? '#6366f1'} strokeWidth="1.4" strokeOpacity="0.5" />
+                          {/* desk rows */}
+                          {[60, 72, 84].map((y, ri) =>
+                            [22, 54, 86, 118, 150].map((x, ci) => (
+                              <rect key={`d-${ri}-${ci}`} x={x} y={y} width="22" height="9" rx="2"
+                                fill="white" fillOpacity={0.45 + (ri + ci) * 0.03} />
+                            ))
+                          )}
+                          {/* teacher desk */}
+                          <rect x="76" y="51" width="48" height="8" rx="3" fill="white" fillOpacity="0.65" />
+                          {/* room number badge overlay */}
+                          <text x="174" y="86" textAnchor="end" fontSize="8" fontWeight="800"
+                            fill={activeBuilding?.color ?? '#6366f1'} fillOpacity="0.7"
+                            fontFamily="Inter, sans-serif"
+                          >{num}</text>
+                        </svg>
+                      </div>
+                      <div className="campus-bubble-room-info">
+                        <span
+                          className="campus-bubble-room-num"
+                          style={{ color: activeBuilding?.color, background: `${activeBuilding?.color}1a` }}
+                        >{num}</span>
+                        <span className="campus-bubble-room-name">{name}</span>
+                      </div>
                     </button>
                   </li>
                 );

@@ -1,7 +1,7 @@
-import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
-import Layout from './components/Layout';
-import Header from './components/Header';
+import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom';
 import CampusMap from './components/CampusMap';
+import Header from './components/Header';
+import Layout from './components/Layout';
 import UsersExamplePage from './pages/UsersExamplePage';
 
 // Temporary placeholders until we create the actual pages
