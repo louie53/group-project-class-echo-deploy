@@ -6,7 +6,7 @@ const Layout: React.FC = () => {
   return (
     <div className="flex flex-col min-h-screen w-full">
       <Header />
-      <main className="flex-1 py-8 px-12 bg-gray-50 box-border">
+      <main className="flex-1 bg-gray-50 box-border">
         <Outlet />
       </main>
     </div>

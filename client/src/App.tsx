@@ -3,6 +3,7 @@ import CampusMap from './components/CampusMap';
 import Header from './components/Header';
 import Layout from './components/Layout';
 import UsersExamplePage from './pages/UsersExamplePage';
+import FocusRoomPage from './pages/FocusRoomPage';
 
 // Temporary placeholders until we create the actual pages
 const Home = () => (
@@ -39,6 +40,8 @@ function App() {
         <Route path="/" element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="users-example" element={<UsersExamplePage />} />
+          <Route path="focus-room" element={<FocusRoomPage />} />
+          {/* Add more routes here as needed (e.g., /leaderboard) */}
           <Route
             path="*"
             element={
