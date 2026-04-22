@@ -1,0 +1,25 @@
+import type { ApiResponse, BuildingApi, ClassroomApi } from '../types';
+import { logger } from '../utils/logger';
+import apiClient from './apiClient';
+
+export const fetchBuildings = async (): Promise<BuildingApi[]> => {
+  try {
+    const response = await apiClient.get<unknown, ApiResponse<BuildingApi[]>>('/buildings');
+    return response.data;
+  } catch (error) {
+    logger.error('buildingService -> fetchBuildings', 'Failed to fetch buildings', error);
+    throw error;
+  }
+};
+
+export const fetchClassrooms = async (buildingId: string): Promise<ClassroomApi[]> => {
+  try {
+    const response = await apiClient.get<unknown, ApiResponse<ClassroomApi[]>>(
+      `/buildings/${buildingId}/classrooms`
+    );
+    return response.data;
+  } catch (error) {
+    logger.error('buildingService -> fetchClassrooms', 'Failed to fetch classrooms', error);
+    throw error;
+  }
+};

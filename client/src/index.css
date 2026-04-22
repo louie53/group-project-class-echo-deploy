@@ -150,26 +150,34 @@
 }
 
 /* ── Speech-bubble hover card ── */
-.campus-bubble {
+/* Outer wrapper: handles positioning, animation, and the tail */
+.campus-bubble-wrapper {
   position: absolute;
+  z-index: 60;
+  pointer-events: auto;
+}
+
+.campus-bubble-wrapper.campus-bubble--right {
+  animation: bubble-in-right 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.campus-bubble-wrapper.campus-bubble--left {
+  animation: bubble-in-left 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Inner card: visual styling only */
+.campus-bubble {
   width: 560px;
+  height: 480px;
+  display: flex;
+  flex-direction: column;
   background: #ffffff;
   border-radius: 20px;
   box-shadow:
     0 20px 60px rgba(0, 0, 0, 0.28),
     0 6px 20px rgba(0, 0, 0, 0.14),
     0 0 0 1px rgba(0,0,0,0.06);
-  z-index: 60;
   overflow: hidden;
-  pointer-events: auto;
-}
-
-.campus-bubble--right {
-  animation: bubble-in-right 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-.campus-bubble--left {
-  animation: bubble-in-left 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 @keyframes bubble-in-right {
@@ -364,30 +372,29 @@
   position: absolute;
   width: 0;
   height: 0;
+  top: calc(50% + var(--tail-offset, 0px));
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 /* Tail pointing left (bubble is on the right of building) */
 .campus-bubble--right .campus-bubble-tail {
-  left: -8px;
-  top: calc(50% + var(--tail-offset, 0px));
-  transform: translateY(-50%);
-  border-top: 9px solid transparent;
-  border-bottom: 9px solid transparent;
-  border-right: 9px solid #ffffff;
+  left: -9px;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-right: 10px solid #ffffff;
   border-left: none;
-  filter: drop-shadow(-2px 0 3px rgba(0,0,0,0.1));
+  filter: drop-shadow(-2px 0 3px rgba(0,0,0,0.12));
 }
 
 /* Tail pointing right (bubble is on the left of building) */
 .campus-bubble--left .campus-bubble-tail {
-  right: -8px;
-  top: calc(50% + var(--tail-offset, 0px));
-  transform: translateY(-50%);
-  border-top: 9px solid transparent;
-  border-bottom: 9px solid transparent;
-  border-left: 9px solid #ffffff;
+  right: -9px;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-left: 10px solid #ffffff;
   border-right: none;
-  filter: drop-shadow(2px 0 3px rgba(0,0,0,0.1));
+  filter: drop-shadow(2px 0 3px rgba(0,0,0,0.12));
 }
 
 /* ── Building pin markers ── */
