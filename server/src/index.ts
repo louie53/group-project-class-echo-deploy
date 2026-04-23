@@ -18,12 +18,14 @@ connectDB();
 import { errorHandler } from './middleware/errorHandler';
 import { logger } from './utils/logger';
 import userRoutes from './routes/userRoutes';
+import buildingRoutes from './routes/buildingRoutes';
 
 // Routes
 app.get('/api/test', (req: Request, res: Response) => {
   res.json({ message: 'Hello from MERN backend! MongoDB connection is configured.' });
 });
 app.use('/api/users', userRoutes);
+app.use('/api/buildings', buildingRoutes);
 
 // Global Error Handler Middleware
 // Must be placed after all routes
