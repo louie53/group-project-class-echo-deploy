@@ -102,10 +102,26 @@ export const useMapZoom = (activeBuilding: Building | null) => {
     setTranslate({ x: 0, y: 0 });
   };
 
+  const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) {
+        setContainerSize({ w: entry.contentRect.width, h: entry.contentRect.height });
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   // ── Compute bubble screen-space position from current zoom state ──
   const bubbleState: BubbleState | null = (() => {
-    if (!activeBuilding || !containerRef.current) return null;
-    const { clientWidth: cw, clientHeight: ch } = containerRef.current;
+    if (!activeBuilding || containerSize.w === 0 || containerSize.h === 0) return null;
+    
+    const { w: cw, h: ch } = containerSize;
 
     const buildingRightEdge =
       ((activeBuilding.x + activeBuilding.w) / 100) * cw * scale + translate.x;
