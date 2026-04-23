@@ -13,14 +13,14 @@ const ClassroomSchema: Schema = new Schema(
       index: true,
     },
     roomNumber: { type: String, required: true, trim: true },
-    name:       { type: String, required: true, trim: true },
-    floor:      { type: Number, required: true },
-    roomType:   {
+    name: { type: String, required: true, trim: true },
+    floor: { type: Number, required: true },
+    roomType: {
       type: String,
       enum: ['lecture_hall', 'tutorial', 'lab', 'seminar', 'studio', 'other'],
       default: 'other',
     },
-    capacity:    { type: Number, required: true, min: 1 },
+    capacity: { type: Number, required: true, min: 1 },
     isAvailable: { type: Boolean, default: true },
   },
   { timestamps: true }
