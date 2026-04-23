@@ -157,12 +157,12 @@ async function seed() {
   }
 
   await mongoose.connect(uri);
-  console.log('✅  Connected to MongoDB');
+  console.info('✅  Connected to MongoDB');
 
   // Clear existing data
   await Classroom.deleteMany({});
   await Building.deleteMany({});
-  console.log('🗑️   Cleared existing Buildings and Classrooms');
+  console.info('🗑️   Cleared existing Buildings and Classrooms');
 
   // Insert buildings then classrooms
   for (const entry of SEED_DATA) {
@@ -179,10 +179,10 @@ async function seed() {
     }));
 
     await Classroom.insertMany(classrooms);
-    console.log(`  🏛️  ${building.name} — ${classrooms.length} rooms inserted`);
+    console.info(`  🏛️  ${building.name} — ${classrooms.length} rooms inserted`);
   }
 
-  console.log('\n🌱  Seed complete!');
+  console.info('\n🌱  Seed complete!');
   await mongoose.disconnect();
   process.exit(0);
 }
