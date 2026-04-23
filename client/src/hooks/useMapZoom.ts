@@ -120,7 +120,7 @@ export const useMapZoom = (activeBuilding: Building | null) => {
   // ── Compute bubble screen-space position from current zoom state ──
   const bubbleState: BubbleState | null = (() => {
     if (!activeBuilding || containerSize.w === 0 || containerSize.h === 0) return null;
-    
+
     const { w: cw, h: ch } = containerSize;
 
     const buildingRightEdge =
