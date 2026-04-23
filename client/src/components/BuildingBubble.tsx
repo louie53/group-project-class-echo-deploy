@@ -57,9 +57,14 @@ export default function BuildingBubble({
           {query && (
             <button
               className="campus-bubble-clear"
-              onClick={(e) => { e.stopPropagation(); setQuery(''); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                setQuery('');
+              }}
               aria-label="Clear"
-            >✕</button>
+            >
+              ✕
+            </button>
           )}
         </div>
 
@@ -78,25 +83,31 @@ export default function BuildingBubble({
             <li className="campus-bubble-empty">
               {query ? `No rooms match "${query}"` : 'No rooms available'}
             </li>
-          ) : filtered.map((room) => (
-            <li key={room._id}>
-              <button
-                className="cs-room-btn"
-                style={{ '--panel-color': activeBuilding.color } as React.CSSProperties}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  alert(`Selected: ${room.roomNumber} – ${room.name}\n(Session creation coming in next ticket)`);
-                }}
-              >
-                <span
-                  className="cs-room-num"
-                  style={{ color: activeBuilding.color, background: `${activeBuilding.color}1a` }}
-                >{room.roomNumber}</span>
-                <span className="cs-room-name">{room.name}</span>
-                <span className="cs-room-arrow">›</span>
-              </button>
-            </li>
-          ))}
+          ) : (
+            filtered.map((room) => (
+              <li key={room._id}>
+                <button
+                  className="cs-room-btn"
+                  style={{ '--panel-color': activeBuilding.color } as React.CSSProperties}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    alert(
+                      `Selected: ${room.roomNumber} – ${room.name}\n(Session creation coming in next ticket)`
+                    );
+                  }}
+                >
+                  <span
+                    className="cs-room-num"
+                    style={{ color: activeBuilding.color, background: `${activeBuilding.color}1a` }}
+                  >
+                    {room.roomNumber}
+                  </span>
+                  <span className="cs-room-name">{room.name}</span>
+                  <span className="cs-room-arrow">›</span>
+                </button>
+              </li>
+            ))
+          )}
         </ul>
       </div>
     </div>
