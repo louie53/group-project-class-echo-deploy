@@ -31,14 +31,14 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Study Room uses MapLayout: Header + full-height map, no padding */}
+        {/* Home uses MapLayout: Header + full-height map, no padding */}
         <Route element={<MapLayout />}>
-          <Route path="/study-room" element={<CampusMap />} />
+          <Route path="/" element={<CampusMap />} />
         </Route>
 
         {/* All other pages use the standard Layout */}
         <Route path="/" element={<Layout />}>
-          <Route index element={<Home />} />
+          <Route path="study-room" element={<Home />} />
           <Route path="users-example" element={<UsersExamplePage />} />
           <Route path="focus-room" element={<FocusRoomPage />} />
           {/* Add more routes here as needed (e.g., /leaderboard) */}
