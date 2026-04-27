@@ -1,10 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 
 import User, { IUser } from '../models/User';
-import {
-  issueEmailOtp,
-  verifyEmailOtpCode,
-} from '../services/emailAuthService';
+import { issueEmailOtp, verifyEmailOtpCode } from '../services/emailAuthService';
 import { verifyGoogleIdToken } from '../services/googleAuthService';
 import { AppError } from '../utils/AppError';
 import { getDisplayNameFromEmail, isValidEmail, normalizeEmail } from '../utils/auth';

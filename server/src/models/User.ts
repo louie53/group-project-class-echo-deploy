@@ -23,7 +23,11 @@ const UserSchema: Schema = new Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   role: { type: String, default: 'student' },
   avatar: { type: String },
-  providers: { type: ProviderSchema, required: true, default: () => ({ emailOtp: { enabled: false } }) },
+  providers: {
+    type: ProviderSchema,
+    required: true,
+    default: () => ({ emailOtp: { enabled: false } }),
+  },
   createdAt: { type: Date, default: Date.now },
   lastLoginAt: { type: Date, default: Date.now },
 });

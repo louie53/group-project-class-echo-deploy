@@ -4,11 +4,7 @@ import User from '../models/User';
 import { AppError } from '../utils/AppError';
 import { verifyJwt } from '../utils/jwt';
 
-export const protect = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
+export const protect = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const authHeader = req.headers.authorization;
 

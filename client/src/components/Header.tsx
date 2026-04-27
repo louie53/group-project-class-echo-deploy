@@ -1,14 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import {
-  AlarmClock,
-  Home,
-  GraduationCap,
-  Trophy,
-  BarChart2,
-  User,
-  LogOut,
-} from 'lucide-react';
+import { AlarmClock, Home, GraduationCap, Trophy, BarChart2, User, LogOut } from 'lucide-react';
 
 import { useAuth } from '../hooks/useAuth';
 

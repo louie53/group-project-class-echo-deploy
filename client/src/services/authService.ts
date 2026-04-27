@@ -48,10 +48,10 @@ export const startEmailAuth = async (email: string): Promise<StartEmailAuthRespo
 
 export const verifyEmailAuth = async (email: string, code: string): Promise<AuthPayload> => {
   try {
-    const response = await apiClient.post<unknown, ApiResponse<AuthPayload>>(
-      '/auth/email/verify',
-      { email, code }
-    );
+    const response = await apiClient.post<unknown, ApiResponse<AuthPayload>>('/auth/email/verify', {
+      email,
+      code,
+    });
 
     return response.data;
   } catch (error) {

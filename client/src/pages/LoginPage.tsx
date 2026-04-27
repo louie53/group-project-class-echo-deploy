@@ -96,7 +96,10 @@ const LoginPage: React.FC = () => {
                   </button>
                 </form>
               ) : (
-                <form className="auth-form-stack auth-form-stack-code-step" onSubmit={handleCodeSubmit}>
+                <form
+                  className="auth-form-stack auth-form-stack-code-step"
+                  onSubmit={handleCodeSubmit}
+                >
                   <label htmlFor="code" className="auth-label">
                     Verification code
                   </label>

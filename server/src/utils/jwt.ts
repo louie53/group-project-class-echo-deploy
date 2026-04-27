@@ -11,11 +11,7 @@ interface JwtPayload {
 }
 
 const base64UrlEncode = (value: string): string =>
-  Buffer.from(value)
-    .toString('base64')
-    .replace(/=/g, '')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_');
+  Buffer.from(value).toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
 
 const base64UrlDecode = (value: string): string => {
   const normalized = value.replace(/-/g, '+').replace(/_/g, '/');

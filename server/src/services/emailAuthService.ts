@@ -25,7 +25,10 @@ export const issueEmailOtp = async (email: string): Promise<{ expiresAt: Date }>
   const now = new Date();
   const existingCode = await AuthCode.findOne({ email: normalizedEmail });
 
-  if (existingCode && existingCode.lastSentAt.getTime() + resendCooldownSeconds * 1000 > now.getTime()) {
+  if (
+    existingCode &&
+    existingCode.lastSentAt.getTime() + resendCooldownSeconds * 1000 > now.getTime()
+  ) {
     throw new AppError(
       `Please wait ${resendCooldownSeconds} seconds before requesting another code.`,
       429
