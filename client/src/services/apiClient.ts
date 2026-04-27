@@ -1,4 +1,5 @@
 import axios, { type AxiosResponse } from 'axios';
+import { TOKEN_STORAGE_KEY } from '../constants/auth';
 import { logger } from '../utils/logger';
 
 const apiClient = axios.create({
@@ -12,12 +13,12 @@ const apiClient = axios.create({
 // --- 1. Global Request Interceptor ---
 apiClient.interceptors.request.use(
   (config) => {
-    // 💡 Placeholder for Auth:
-    // When you implement authentication later, you can attach the Bearer token here
-    // const token = localStorage.getItem('token');
-    // if (token && config.headers) {
-    //   config.headers.Authorization = `Bearer ${token}`;
-    // }
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+
+    if (token && config.headers) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
     return config;
   },
   (error) => Promise.reject(error)
@@ -47,6 +48,10 @@ apiClient.interceptors.response.use(
         errorMessage = 'No response received from the server. Check your network.';
       } else {
         errorMessage = error.message;
+      }
+
+      if (error.response?.status === 401) {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
       }
     } else if (error instanceof Error) {
       errorMessage = error.message;
