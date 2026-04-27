@@ -17,6 +17,7 @@ connectDB();
 
 import { errorHandler } from './middleware/errorHandler';
 import { logger } from './utils/logger';
+import authRoutes from './routes/authRoutes';
 import userRoutes from './routes/userRoutes';
 import buildingRoutes from './routes/buildingRoutes';
 
@@ -24,6 +25,7 @@ import buildingRoutes from './routes/buildingRoutes';
 app.get('/api/test', (req: Request, res: Response) => {
   res.json({ message: 'Hello from MERN backend! MongoDB connection is configured.' });
 });
+app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/buildings', buildingRoutes);
 

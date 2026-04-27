@@ -1,16 +1,12 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import {
-  AlarmClock,
-  Home,
-  GraduationCap,
-  Trophy,
-  BarChart2,
-  User,
-  ChevronDown,
-} from 'lucide-react';
+import { AlarmClock, Home, GraduationCap, Trophy, BarChart2, User, LogOut } from 'lucide-react';
+
+import { useAuth } from '../hooks/useAuth';
 
 const Header: React.FC = () => {
+  const { user, logout } = useAuth();
+
   const getNavLinkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-2 px-4 py-2 rounded-md font-medium text-sm transition-all duration-200 ${
       isActive ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
@@ -49,14 +45,24 @@ const Header: React.FC = () => {
           <span>Profile</span>
         </NavLink>
 
-        <div className="flex items-center gap-2 ml-4 pl-4 border-l border-gray-200 cursor-pointer text-gray-600 text-sm font-medium hover:text-gray-900 transition-colors">
+        <div className="flex items-center gap-2 ml-4 pl-4 border-l border-gray-200 text-gray-600 text-sm font-medium">
           <img
-            src="https://api.dicebear.com/7.x/avataaars/svg?seed=Mia&backgroundColor=c0aede"
+            src={
+              user?.avatar ??
+              'https://api.dicebear.com/7.x/avataaars/svg?seed=ClassEcho&backgroundColor=d1d5db'
+            }
             alt="User Avatar"
             className="w-8 h-8 rounded-full object-cover bg-gray-200"
           />
-          <span>You</span>
-          <ChevronDown size={16} />
+          <span>{user?.name ?? 'User'}</span>
+          <button
+            type="button"
+            onClick={logout}
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
+          >
+            <LogOut size={14} />
+            <span>Logout</span>
+          </button>
         </div>
       </nav>
     </header>
