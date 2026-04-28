@@ -21,6 +21,7 @@ export default function CampusMap() {
 
   const {
     containerRef,
+    containerSize,
     innerSize,
     scale,
     translate,
@@ -54,7 +55,7 @@ export default function CampusMap() {
         className="campus-map-container"
         style={{
           cursor:
-            scale > 1 || innerSize.w > (containerRef.current?.clientWidth || 0)
+            scale > 1 || innerSize.w > containerSize.w
               ? isDragging
                 ? 'grabbing'
                 : 'grab'

@@ -242,6 +242,7 @@ export const useMapZoom = (activeBuilding: Building | null) => {
 
   return {
     containerRef,
+    containerSize,
     innerSize,
     scale,
     translate,

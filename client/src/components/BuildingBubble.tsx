@@ -101,7 +101,9 @@ export default function BuildingBubble({
                   }
                   onClick={(e) => {
                     e.stopPropagation();
-                    alert(`Selected: ${room.name}\n(Session creation coming in next ticket)`);
+                    navigate(`/focus-room/${room._id}`, {
+                      state: { classroom: room, building: activeBuilding },
+                    });
                   }}
                 >
                   <div
