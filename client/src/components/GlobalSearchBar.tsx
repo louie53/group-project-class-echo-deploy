@@ -138,7 +138,8 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
                         </div>
                         <div className="text-xs text-slate-500 mt-1 flex items-center gap-1 font-medium">
                           <MapPin size={12} className="text-slate-400" />
-                          {room.building ? room.building.name : 'Unknown Building'} (Floor {room.floor})
+                          {room.building ? room.building.name : 'Unknown Building'} (Floor{' '}
+                          {room.floor})
                         </div>
                       </div>
                       <div className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded tracking-wide uppercase">

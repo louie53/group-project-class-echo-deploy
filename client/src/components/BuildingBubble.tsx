@@ -93,28 +93,64 @@ export default function BuildingBubble({
               <li key={room._id}>
                 <button
                   className="cs-room-btn"
-                  style={{ '--panel-color': activeBuilding.color, alignItems: 'center' } as React.CSSProperties}
+                  style={
+                    {
+                      '--panel-color': activeBuilding.color,
+                      alignItems: 'center',
+                    } as React.CSSProperties
+                  }
                   onClick={(e) => {
                     e.stopPropagation();
-                    alert(
-                      `Selected: ${room.name}\n(Session creation coming in next ticket)`
-                    );
+                    alert(`Selected: ${room.name}\n(Session creation coming in next ticket)`);
                   }}
                 >
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', flex: 1, gap: '2px' }}>
-                    <span className="cs-room-name" style={{ fontWeight: 800, fontSize: '0.85rem', color: '#1e293b' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'flex-start',
+                      flex: 1,
+                      gap: '2px',
+                    }}
+                  >
+                    <span
+                      className="cs-room-name"
+                      style={{ fontWeight: 800, fontSize: '0.85rem', color: '#1e293b' }}
+                    >
                       {room.name}
                     </span>
-                    <span style={{ fontSize: '0.65rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 500 }}>
+                    <span
+                      style={{
+                        fontSize: '0.65rem',
+                        color: '#64748b',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontWeight: 500,
+                      }}
+                    >
                       <MapPin size={10} color="#94a3b8" />
                       {activeBuilding.name} (Floor {room.floor})
                     </span>
                   </div>
 
-                  <span style={{ fontSize: '0.6rem', fontWeight: 700, color: '#64748b', background: '#f1f5f9', padding: '2px 5px', borderRadius: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <span
+                    style={{
+                      fontSize: '0.6rem',
+                      fontWeight: 700,
+                      color: '#64748b',
+                      background: '#f1f5f9',
+                      padding: '2px 5px',
+                      borderRadius: '4px',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.05em',
+                    }}
+                  >
                     {room.roomType.replace('_', ' ')}
                   </span>
-                  <span className="cs-room-arrow" style={{ marginLeft: '4px' }}>›</span>
+                  <span className="cs-room-arrow" style={{ marginLeft: '4px' }}>
+                    ›
+                  </span>
                 </button>
               </li>
             ))

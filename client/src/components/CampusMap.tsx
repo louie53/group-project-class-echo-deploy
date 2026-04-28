@@ -52,7 +52,14 @@ export default function CampusMap() {
       <div
         ref={containerRef}
         className="campus-map-container"
-        style={{ cursor: scale > 1 || innerSize.w > (containerRef.current?.clientWidth || 0) ? (isDragging ? 'grabbing' : 'grab') : 'default' }}
+        style={{
+          cursor:
+            scale > 1 || innerSize.w > (containerRef.current?.clientWidth || 0)
+              ? isDragging
+                ? 'grabbing'
+                : 'grab'
+              : 'default',
+        }}
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}
         onMouseUp={onMouseUp}

@@ -44,12 +44,12 @@ export const useMapZoom = (activeBuilding: Building | null) => {
   const clampT = useCallback((tx: number, ty: number, s: number) => {
     const cont = containerRef.current;
     if (!cont) return { x: tx, y: ty };
-    
+
     const cw = cont.clientWidth;
     const ch = cont.clientHeight;
     const iw = Math.max(cw, ch * MAP_ASPECT);
     const ih = Math.max(ch, cw / MAP_ASPECT);
-    
+
     const overflowX = iw * s - cw;
     const overflowY = ih * s - ch;
 
@@ -94,21 +94,21 @@ export const useMapZoom = (activeBuilding: Building | null) => {
   const onMouseDown = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
     if (target.closest('.campus-bubble') || target.closest('.global-search-bar')) return;
-    
+
     const cont = containerRef.current;
     if (!cont) return;
-    
+
     const cw = cont.clientWidth;
     const ch = cont.clientHeight;
     const iw = Math.max(cw, ch * MAP_ASPECT);
     const ih = Math.max(ch, cw / MAP_ASPECT);
-    
+
     const overflowX = iw * scale - cw;
     const overflowY = ih * scale - ch;
-    
+
     // Prevent dragging if there is no overflow (i.e. perfectly fits)
     if (overflowX <= 0.5 && overflowY <= 0.5) return;
-    
+
     e.preventDefault();
     setIsDragging(true);
     dragOrigin.current = { mx: e.clientX, my: e.clientY, tx: translate.x, ty: translate.y };
@@ -150,12 +150,12 @@ export const useMapZoom = (activeBuilding: Building | null) => {
     const cont = containerRef.current;
     if (!cont) return;
     setScale(1);
-    
+
     const cw = cont.clientWidth;
     const ch = cont.clientHeight;
     const iw = Math.max(cw, ch * MAP_ASPECT);
     const ih = Math.max(ch, cw / MAP_ASPECT);
-    
+
     // Center it horizontally or vertically if it overflows at scale 1
     const overflowX = iw - cw;
     const overflowY = ih - ch;
@@ -165,31 +165,34 @@ export const useMapZoom = (activeBuilding: Building | null) => {
     });
   };
 
-  const focusOnBuilding = useCallback((building: Building) => {
-    const cont = containerRef.current;
-    if (!cont) return;
-    
-    const targetScale = 2; // Zoom in 2x
-    
-    const cw = cont.clientWidth;
-    const ch = cont.clientHeight;
-    const iw = Math.max(cw, ch * MAP_ASPECT);
-    const ih = Math.max(ch, cw / MAP_ASPECT);
-    
-    // Calculate building center in percentage
-    const bx = building.x + building.w / 2;
-    const by = building.y + building.h / 2;
-    
-    // Convert to pixels at the new scale using intrinsic inner dimensions
-    const px = (bx / 100) * iw * targetScale;
-    const py = (by / 100) * ih * targetScale;
-    
-    const cx = cw / 2;
-    const cy = ch / 2;
-    
-    setScale(targetScale);
-    setTranslate(clampT(cx - px, cy - py, targetScale));
-  }, [clampT]);
+  const focusOnBuilding = useCallback(
+    (building: Building) => {
+      const cont = containerRef.current;
+      if (!cont) return;
+
+      const targetScale = 2; // Zoom in 2x
+
+      const cw = cont.clientWidth;
+      const ch = cont.clientHeight;
+      const iw = Math.max(cw, ch * MAP_ASPECT);
+      const ih = Math.max(ch, cw / MAP_ASPECT);
+
+      // Calculate building center in percentage
+      const bx = building.x + building.w / 2;
+      const by = building.y + building.h / 2;
+
+      // Convert to pixels at the new scale using intrinsic inner dimensions
+      const px = (bx / 100) * iw * targetScale;
+      const py = (by / 100) * ih * targetScale;
+
+      const cx = cw / 2;
+      const cy = ch / 2;
+
+      setScale(targetScale);
+      setTranslate(clampT(cx - px, cy - py, targetScale));
+    },
+    [clampT]
+  );
 
   // ── Compute bubble screen-space position from current zoom state ──
   const bubbleState: BubbleState | null = (() => {
@@ -199,10 +202,13 @@ export const useMapZoom = (activeBuilding: Building | null) => {
     const iw = Math.max(cw, ch * MAP_ASPECT);
     const ih = Math.max(ch, cw / MAP_ASPECT);
 
-    const buildingRightEdge = ((activeBuilding.x + activeBuilding.w) / 100) * iw * scale + translate.x;
+    const buildingRightEdge =
+      ((activeBuilding.x + activeBuilding.w) / 100) * iw * scale + translate.x;
     const buildingLeftEdge = (activeBuilding.x / 100) * iw * scale + translate.x;
-    const screenCenterY = ((activeBuilding.y + activeBuilding.h / 2) / 100) * ih * scale + translate.y;
-    const screenCenterX = ((activeBuilding.x + activeBuilding.w / 2) / 100) * iw * scale + translate.x;
+    const screenCenterY =
+      ((activeBuilding.y + activeBuilding.h / 2) / 100) * ih * scale + translate.y;
+    const screenCenterX =
+      ((activeBuilding.x + activeBuilding.w / 2) / 100) * iw * scale + translate.x;
 
     const bubbleWidth = 360;
     let showRight = screenCenterX < cw / 2;
