@@ -10,6 +10,7 @@ export interface AuthContextValue {
   verifyEmailAuth: (email: string, code: string) => Promise<void>;
   loginWithGoogle: (credential: string) => Promise<void>;
   logout: () => void;
+  applyUser: (user: User) => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);

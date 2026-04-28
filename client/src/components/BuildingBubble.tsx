@@ -1,3 +1,5 @@
+import { useNavigate } from 'react-router-dom';
+
 import type { Building, ClassroomApi } from '../types';
 import type { BubbleState } from '../hooks/useMapZoom';
 
@@ -22,6 +24,8 @@ export default function BuildingBubble({
   onMouseEnter,
   onMouseLeave,
 }: BuildingBubbleProps) {
+  const navigate = useNavigate();
+
   return (
     <div
       style={bubbleState.style}
@@ -91,9 +95,9 @@ export default function BuildingBubble({
                   style={{ '--panel-color': activeBuilding.color } as React.CSSProperties}
                   onClick={(e) => {
                     e.stopPropagation();
-                    alert(
-                      `Selected: ${room.roomNumber} – ${room.name}\n(Session creation coming in next ticket)`
-                    );
+                    navigate(`/focus-room/${room._id}`, {
+                      state: { classroom: room, building: activeBuilding },
+                    });
                   }}
                 >
                   <span

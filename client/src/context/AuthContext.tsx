@@ -61,6 +61,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
+  const applyUser = (next: User) => {
+    setUser(next);
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -71,6 +75,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         verifyEmailAuth,
         loginWithGoogle,
         logout,
+        applyUser,
       }}
     >
       {children}

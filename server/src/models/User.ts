@@ -22,7 +22,10 @@ const UserSchema: Schema = new Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   role: { type: String, default: 'student' },
-  avatar: { type: String },
+  avatar: { type: String, trim: true },
+  nationality: { type: String, trim: true },
+  major: { type: String, trim: true },
+  roomAvatarUrl: { type: String, trim: true },
   providers: {
     type: ProviderSchema,
     required: true,

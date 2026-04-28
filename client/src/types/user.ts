@@ -19,6 +19,9 @@ export interface User {
   email: string;
   role: string;
   avatar?: string;
+  nationality?: string;
+  major?: string;
+  roomAvatarUrl?: string;
   providers: UserProviders;
   createdAt: string;
   lastLoginAt?: string;
