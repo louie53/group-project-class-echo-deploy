@@ -1,6 +1,8 @@
 import { MapPin } from 'lucide-react';
-import type { Building, ClassroomApi } from '../types';
+import { useNavigate } from 'react-router-dom';
+
 import type { BubbleState } from '../hooks/useMapZoom';
+import type { Building, ClassroomApi } from '../types';
 
 interface BuildingBubbleProps {
   activeBuilding: Building;
@@ -23,6 +25,8 @@ export default function BuildingBubble({
   onMouseEnter,
   onMouseLeave,
 }: BuildingBubbleProps) {
+  const navigate = useNavigate();
+
   return (
     <div
       style={bubbleState.style}
@@ -106,7 +110,7 @@ export default function BuildingBubble({
                       {activeBuilding.name} (Floor {room.floor})
                     </span>
                   </div>
-                  
+
                   <span style={{ fontSize: '0.6rem', fontWeight: 700, color: '#64748b', background: '#f1f5f9', padding: '2px 5px', borderRadius: '4px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     {room.roomType.replace('_', ' ')}
                   </span>

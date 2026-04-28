@@ -1,0 +1,125 @@
+import { SEAT_IDS } from './seats';
+
+export interface MemberProfile {
+  name: string;
+  avatar: string;
+  nationality: string;
+  major: string;
+  roomAvatarUrl: string;
+}
+
+/** Dynamic per-session state (cleared on reconnect, owned by FocusTimer flow). */
+export interface MemberStatus {
+  goal: string;
+  thoughts: string[];
+}
+
+export const EMPTY_MEMBER_STATUS: MemberStatus = { goal: '', thoughts: [] };
+
+export interface Member {
+  userId: string;
+  socketId: string;
+  seatId: string;
+  profile: MemberProfile;
+  status: MemberStatus;
+}
+
+/** classroomId → (socketId → Member). Single-process in-memory state. */
+const classroomStates = new Map<string, Map<string, Member>>();
+
+/** userId → socketId. Used to enforce one socket per user. */
+const userSockets = new Map<string, string>();
+
+const getOrCreate = (classroomId: string): Map<string, Member> => {
+  let state = classroomStates.get(classroomId);
+  if (!state) {
+    state = new Map();
+    classroomStates.set(classroomId, state);
+  }
+  return state;
+};
+
+export const pickRandomFreeSeat = (classroomId: string): string | null => {
+  const state = getOrCreate(classroomId);
+  const occupied = new Set(Array.from(state.values()).map((m) => m.seatId));
+  const free = SEAT_IDS.filter((id) => !occupied.has(id));
+  if (free.length === 0) return null;
+  return free[Math.floor(Math.random() * free.length)];
+};
+
+export const isSeatFree = (classroomId: string, seatId: string): boolean => {
+  const state = classroomStates.get(classroomId);
+  if (!state) return true;
+  return !Array.from(state.values()).some((m) => m.seatId === seatId);
+};
+
+export const addMember = (classroomId: string, member: Member): void => {
+  getOrCreate(classroomId).set(member.socketId, member);
+};
+
+export const updateMemberSeat = (
+  classroomId: string,
+  socketId: string,
+  seatId: string
+): Member | null => {
+  const state = classroomStates.get(classroomId);
+  const member = state?.get(socketId);
+  if (!member) return null;
+  member.seatId = seatId;
+  return member;
+};
+
+export const updateMemberStatus = (
+  classroomId: string,
+  socketId: string,
+  status: MemberStatus
+): Member | null => {
+  const state = classroomStates.get(classroomId);
+  const member = state?.get(socketId);
+  if (!member) return null;
+  member.status = status;
+  return member;
+};
+
+export const removeMember = (classroomId: string, socketId: string): Member | null => {
+  const state = classroomStates.get(classroomId);
+  if (!state) return null;
+  const member = state.get(socketId) ?? null;
+  if (member) state.delete(socketId);
+  if (state.size === 0) classroomStates.delete(classroomId);
+  return member;
+};
+
+export const getMembers = (classroomId: string): Member[] => {
+  const state = classroomStates.get(classroomId);
+  if (!state) return [];
+  return Array.from(state.values());
+};
+
+/** Find every classroom this socket has joined and remove it; return entries. */
+export const removeSocketFromAllClassrooms = (
+  socketId: string
+): Array<{ classroomId: string; member: Member }> => {
+  const removed: Array<{ classroomId: string; member: Member }> = [];
+  for (const [classroomId, state] of classroomStates) {
+    const member = state.get(socketId);
+    if (member) {
+      state.delete(socketId);
+      removed.push({ classroomId, member });
+      if (state.size === 0) classroomStates.delete(classroomId);
+    }
+  }
+  return removed;
+};
+
+export const getUserSocket = (userId: string): string | undefined => userSockets.get(userId);
+
+export const setUserSocket = (userId: string, socketId: string): void => {
+  userSockets.set(userId, socketId);
+};
+
+export const clearUserSocketIfMatches = (userId: string, socketId: string): void => {
+  if (userSockets.get(userId) === socketId) {
+    userSockets.delete(userId);
+  }
+};
