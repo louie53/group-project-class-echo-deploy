@@ -3,6 +3,8 @@ import { MAX_SCALE, MIN_SCALE } from '../constants/mapConfig';
 import { useCampusData } from '../hooks/useCampusData';
 import { useMapZoom } from '../hooks/useMapZoom';
 import BuildingBubble from './BuildingBubble';
+import GlobalSearchBar from './GlobalSearchBar';
+import type { ClassroomApi } from '../types';
 
 export default function CampusMap() {
   const {
@@ -19,6 +21,7 @@ export default function CampusMap() {
 
   const {
     containerRef,
+    innerSize,
     scale,
     translate,
     isDragging,
@@ -28,24 +31,46 @@ export default function CampusMap() {
     onMouseLeaveContainer,
     zoomToward,
     resetZoom,
+    focusOnBuilding,
     bubbleState,
   } = useMapZoom(activeBuilding);
 
+  const handleSelectSearchResult = (classroom: ClassroomApi) => {
+    if (!classroom.building) return;
+
+    // Find building from our local list to ensure we have the MapOverlay coordinates
+    const targetBuilding = buildings.find((b) => b._id === classroom.building?._id);
+    if (targetBuilding) {
+      show(targetBuilding);
+      focusOnBuilding(targetBuilding); // Automatically pan and zoom to the building
+      setQuery(classroom.name); // Auto-filter the bubble to this room
+    }
+  };
+
   return (
-    <div className="campus-map-wrapper">
+    <div className="campus-map-wrapper relative">
       <div
         ref={containerRef}
         className="campus-map-container"
-        style={{ cursor: scale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'default' }}
+        style={{ cursor: scale > 1 || innerSize.w > (containerRef.current?.clientWidth || 0) ? (isDragging ? 'grabbing' : 'grab') : 'default' }}
         onMouseDown={onMouseDown}
         onMouseMove={onMouseMove}
         onMouseUp={onMouseUp}
         onMouseLeave={onMouseLeaveContainer}
       >
+        {/* Global Search Bar (Fixed at top left) */}
+        <div onMouseDown={(e) => e.stopPropagation()}>
+          <GlobalSearchBar onSelectResult={handleSelectSearchResult} />
+        </div>
+
         {/* ── Inner scalable layer ── */}
         <div
           className="campus-map-inner"
-          style={{ transform: `translate(${translate.x}px, ${translate.y}px) scale(${scale})` }}
+          style={{
+            width: `${innerSize.w}px`,
+            height: `${innerSize.h}px`,
+            transform: `translate(${translate.x}px, ${translate.y}px) scale(${scale})`,
+          }}
         >
           <img src={campusMapImg} alt="UoA Campus" className="campus-map-img" draggable={false} />
 
