@@ -16,10 +16,12 @@ import {
   removeSocketFromAllClassrooms,
   updateMemberSeat,
   updateMemberStatus,
+  findCurrentClassroom,
+  classroomBroadcastName
 } from './roomState';
 import { isValidSeatId } from './seats';
 
-const classroomBroadcastName = (classroomId: string): string => `classroom:${classroomId}`;
+// const classroomBroadcastName = (classroomId: string): string => `classroom:${classroomId}`;
 
 // Default classroom character. Must match client/src/constants/characterSprites.ts
 // DEFAULT_CHARACTER_ID. Used as a fallback for legacy user docs that were
@@ -35,14 +37,14 @@ const extractProfile = (user: Socket['data']['user']): MemberProfile => ({
   roomAvatarUrl: user.roomAvatarUrl || DEFAULT_ROOM_AVATAR_ID,
 });
 
-const findCurrentClassroom = (socket: Socket): string | null => {
-  for (const room of socket.rooms) {
-    if (room.startsWith('classroom:')) {
-      return room.slice('classroom:'.length);
-    }
-  }
-  return null;
-};
+// const findCurrentClassroom = (socket: Socket): string | null => {
+//   for (const room of socket.rooms) {
+//     if (room.startsWith('classroom:')) {
+//       return room.slice('classroom:'.length);
+//     }
+//   }
+//   return null;
+// };
 
 const leaveCurrentClassroom = (namespace: Namespace, socket: Socket): void => {
   const current = findCurrentClassroom(socket);
