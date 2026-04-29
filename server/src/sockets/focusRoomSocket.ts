@@ -17,7 +17,7 @@ import {
   updateMemberSeat,
   updateMemberStatus,
   findCurrentClassroom,
-  classroomBroadcastName
+  classroomBroadcastName,
 } from './roomState';
 import { isValidSeatId } from './seats';
 
