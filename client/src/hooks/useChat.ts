@@ -44,7 +44,7 @@ export const useChat = (socket: Socket | null) => {
   const sendMessage = useCallback(
     (content: string) => {
       if (!socket) {
-        logger.warn('useChat', 'sendMessage called but socket is null');
+        // logger.warn('useChat', 'sendMessage called but socket is null');
         return;
       }
 
