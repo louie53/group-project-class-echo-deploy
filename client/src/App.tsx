@@ -1,9 +1,14 @@
-import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import CampusMap from './components/CampusMap';
 import Header from './components/Header';
 import Layout from './components/Layout';
+import ProtectedRoute from './components/ProtectedRoute';
+import { AuthProvider } from './context/AuthContext';
 import UsersExamplePage from './pages/UsersExamplePage';
 import FocusRoomPage from './pages/FocusRoomPage';
+import LoginPage from './pages/LoginPage';
+import DevLoginPage from './pages/DevLoginPage';
+import MockupProfilePage from './pages/MockupProfilePage';
 
 // Temporary placeholders until we create the actual pages
 const Home = () => (
@@ -29,30 +34,31 @@ const MapLayout = () => (
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Home uses MapLayout: Header + full-height map, no padding */}
-        <Route element={<MapLayout />}>
-          <Route path="/" element={<CampusMap />} />
-        </Route>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/dev-login" element={<DevLoginPage />} />
 
-        {/* All other pages use the standard Layout */}
-        <Route path="/" element={<Layout />}>
-          <Route path="study-room" element={<Home />} />
-          <Route path="users-example" element={<UsersExamplePage />} />
-          <Route path="focus-room" element={<FocusRoomPage />} />
-          {/* Add more routes here as needed (e.g., /leaderboard) */}
-          <Route
-            path="*"
-            element={
-              <div>
-                <h2>404 Not Found</h2>
-              </div>
-            }
-          />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+          <Route element={<ProtectedRoute />}>
+            {/* Home uses MapLayout: Header + full-height map, no padding */}
+            <Route element={<MapLayout />}>
+              <Route path="/" element={<CampusMap />} />
+            </Route>
+
+            {/* All other pages use the standard Layout */}
+            <Route path="/" element={<Layout />}>
+              <Route path="study-room" element={<Home />} />
+              <Route path="users-example" element={<UsersExamplePage />} />
+              <Route path="focus-room" element={<FocusRoomPage />} />
+              <Route path="focus-room/:classroomId" element={<FocusRoomPage />} />
+              <Route path="mockup-profile" element={<MockupProfilePage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

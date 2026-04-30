@@ -1,3 +1,5 @@
+import http from 'http';
+
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express, { Express, Request, Response } from 'express';
@@ -16,7 +18,11 @@ import connectDB from './config/db';
 connectDB();
 
 import { errorHandler } from './middleware/errorHandler';
+import { initSocketIO } from './sockets';
 import { logger } from './utils/logger';
+import authRoutes from './routes/authRoutes';
+import devAuthRoutes from './routes/devAuthRoutes';
+import mockupProfileRoutes from './routes/mockupProfileRoutes';
 import userRoutes from './routes/userRoutes';
 import buildingRoutes from './routes/buildingRoutes';
 
@@ -24,6 +30,9 @@ import buildingRoutes from './routes/buildingRoutes';
 app.get('/api/test', (req: Request, res: Response) => {
   res.json({ message: 'Hello from MERN backend! MongoDB connection is configured.' });
 });
+app.use('/api/auth', authRoutes);
+app.use('/api/dev/auth', devAuthRoutes);
+app.use('/api/mockup/profile', mockupProfileRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/buildings', buildingRoutes);
 
@@ -31,6 +40,9 @@ app.use('/api/buildings', buildingRoutes);
 // Must be placed after all routes
 app.use(errorHandler);
 
-app.listen(port, () => {
+const httpServer = http.createServer(app);
+initSocketIO(httpServer);
+
+httpServer.listen(port, () => {
   logger.info('server', `Server is running at http://localhost:${port}`);
 });

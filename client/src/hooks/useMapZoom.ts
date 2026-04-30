@@ -8,6 +8,8 @@ export interface BubbleState {
   style: React.CSSProperties;
 }
 
+const MAP_ASPECT = 2816 / 1536; // 1.8333
+
 /**
  * Manages map zoom, pan, drag, and bubble positioning.
  * Accepts the current active building to compute the bubble's screen-space position.
@@ -18,21 +20,52 @@ export const useMapZoom = (activeBuilding: Building | null) => {
   const [isDragging, setIsDragging] = useState(false);
   const dragOrigin = useRef({ mx: 0, my: 0, tx: 0, ty: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
+  const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) {
+        setContainerSize({ w: entry.contentRect.width, h: entry.contentRect.height });
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const innerSize = {
+    w: containerSize.w ? Math.max(containerSize.w, containerSize.h * MAP_ASPECT) : 1000,
+    h: containerSize.h ? Math.max(containerSize.h, containerSize.w / MAP_ASPECT) : 1000,
+  };
 
   // ── Clamp translate so map always fills viewport ──
   const clampT = useCallback((tx: number, ty: number, s: number) => {
     const cont = containerRef.current;
     if (!cont) return { x: tx, y: ty };
+
+    const cw = cont.clientWidth;
+    const ch = cont.clientHeight;
+    const iw = Math.max(cw, ch * MAP_ASPECT);
+    const ih = Math.max(ch, cw / MAP_ASPECT);
+
+    const overflowX = iw * s - cw;
+    const overflowY = ih * s - ch;
+
     return {
-      x: clamp(tx, -(cont.clientWidth * (s - 1)), 0),
-      y: clamp(ty, -(cont.clientHeight * (s - 1)), 0),
+      x: clamp(tx, -Math.max(0, overflowX), 0),
+      y: clamp(ty, -Math.max(0, overflowY), 0),
     };
   }, []);
 
   // ── Wheel zoom (zoom at cursor) ──
   const handleWheel = useCallback(
     (e: WheelEvent) => {
-      if ((e.target as HTMLElement).closest('.campus-bubble')) return;
+      const target = e.target as HTMLElement;
+      if (target.closest('.campus-bubble') || target.closest('.global-search-bar')) {
+        return;
+      }
       e.preventDefault();
       const cont = containerRef.current;
       if (!cont) return;
@@ -59,7 +92,23 @@ export const useMapZoom = (activeBuilding: Building | null) => {
 
   // ── Drag pan ──
   const onMouseDown = (e: React.MouseEvent) => {
-    if (scale <= 1) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('.campus-bubble') || target.closest('.global-search-bar')) return;
+
+    const cont = containerRef.current;
+    if (!cont) return;
+
+    const cw = cont.clientWidth;
+    const ch = cont.clientHeight;
+    const iw = Math.max(cw, ch * MAP_ASPECT);
+    const ih = Math.max(ch, cw / MAP_ASPECT);
+
+    const overflowX = iw * scale - cw;
+    const overflowY = ih * scale - ch;
+
+    // Prevent dragging if there is no overflow (i.e. perfectly fits)
+    if (overflowX <= 0.5 && overflowY <= 0.5) return;
+
     e.preventDefault();
     setIsDragging(true);
     dragOrigin.current = { mx: e.clientX, my: e.clientY, tx: translate.x, ty: translate.y };
@@ -98,40 +147,70 @@ export const useMapZoom = (activeBuilding: Building | null) => {
   );
 
   const resetZoom = () => {
+    const cont = containerRef.current;
+    if (!cont) return;
     setScale(1);
-    setTranslate({ x: 0, y: 0 });
+
+    const cw = cont.clientWidth;
+    const ch = cont.clientHeight;
+    const iw = Math.max(cw, ch * MAP_ASPECT);
+    const ih = Math.max(ch, cw / MAP_ASPECT);
+
+    // Center it horizontally or vertically if it overflows at scale 1
+    const overflowX = iw - cw;
+    const overflowY = ih - ch;
+    setTranslate({
+      x: overflowX > 0 ? -overflowX / 2 : 0,
+      y: overflowY > 0 ? -overflowY / 2 : 0,
+    });
   };
 
-  const [containerSize, setContainerSize] = useState({ w: 0, h: 0 });
+  const focusOnBuilding = useCallback(
+    (building: Building) => {
+      const cont = containerRef.current;
+      if (!cont) return;
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (entry) {
-        setContainerSize({ w: entry.contentRect.width, h: entry.contentRect.height });
-      }
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+      const targetScale = 2; // Zoom in 2x
+
+      const cw = cont.clientWidth;
+      const ch = cont.clientHeight;
+      const iw = Math.max(cw, ch * MAP_ASPECT);
+      const ih = Math.max(ch, cw / MAP_ASPECT);
+
+      // Calculate building center in percentage
+      const bx = building.x + building.w / 2;
+      const by = building.y + building.h / 2;
+
+      // Convert to pixels at the new scale using intrinsic inner dimensions
+      const px = (bx / 100) * iw * targetScale;
+      const py = (by / 100) * ih * targetScale;
+
+      const cx = cw / 2;
+      const cy = ch / 2;
+
+      setScale(targetScale);
+      setTranslate(clampT(cx - px, cy - py, targetScale));
+    },
+    [clampT]
+  );
 
   // ── Compute bubble screen-space position from current zoom state ──
   const bubbleState: BubbleState | null = (() => {
     if (!activeBuilding || containerSize.w === 0 || containerSize.h === 0) return null;
 
     const { w: cw, h: ch } = containerSize;
+    const iw = Math.max(cw, ch * MAP_ASPECT);
+    const ih = Math.max(ch, cw / MAP_ASPECT);
 
     const buildingRightEdge =
-      ((activeBuilding.x + activeBuilding.w) / 100) * cw * scale + translate.x;
-    const buildingLeftEdge = (activeBuilding.x / 100) * cw * scale + translate.x;
+      ((activeBuilding.x + activeBuilding.w) / 100) * iw * scale + translate.x;
+    const buildingLeftEdge = (activeBuilding.x / 100) * iw * scale + translate.x;
     const screenCenterY =
-      ((activeBuilding.y + activeBuilding.h / 2) / 100) * ch * scale + translate.y;
+      ((activeBuilding.y + activeBuilding.h / 2) / 100) * ih * scale + translate.y;
     const screenCenterX =
-      ((activeBuilding.x + activeBuilding.w / 2) / 100) * cw * scale + translate.x;
+      ((activeBuilding.x + activeBuilding.w / 2) / 100) * iw * scale + translate.x;
 
-    const bubbleWidth = 560;
+    const bubbleWidth = 360;
     let showRight = screenCenterX < cw / 2;
     let leftPos = showRight ? buildingRightEdge + 16 : buildingLeftEdge - bubbleWidth - 16;
 
@@ -144,7 +223,7 @@ export const useMapZoom = (activeBuilding: Building | null) => {
     }
     leftPos = clamp(leftPos, 12, cw - bubbleWidth - 12);
 
-    const halfHeight = 220;
+    const halfHeight = 200;
     let clampedY = screenCenterY;
     if (clampedY - halfHeight < 8) clampedY = halfHeight + 8;
     if (clampedY + halfHeight > ch - 8) clampedY = ch - halfHeight - 8;
@@ -152,8 +231,8 @@ export const useMapZoom = (activeBuilding: Building | null) => {
     return {
       showRight,
       style: {
-        left: leftPos,
-        top: clampedY,
+        top: `${clampedY}px`,
+        left: `${leftPos}px`,
         transform: 'translateY(-50%)',
         '--bubble-color': activeBuilding.color,
         '--tail-offset': `${screenCenterY - clampedY}px`,
@@ -163,6 +242,8 @@ export const useMapZoom = (activeBuilding: Building | null) => {
 
   return {
     containerRef,
+    containerSize,
+    innerSize,
     scale,
     translate,
     isDragging,
@@ -172,6 +253,7 @@ export const useMapZoom = (activeBuilding: Building | null) => {
     onMouseLeaveContainer,
     zoomToward,
     resetZoom,
+    focusOnBuilding,
     bubbleState,
   };
 };
