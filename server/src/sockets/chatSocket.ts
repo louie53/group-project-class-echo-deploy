@@ -2,10 +2,37 @@ import type { Socket, Namespace } from 'socket.io';
 import { findCurrentClassroom, classroomBroadcastName } from './roomState';
 import { logger } from '../utils/logger';
 import { ChatMessage } from '../types/chatMessage';
-import { saveMessage } from '../services/chatService';
+import { saveMessage, getRecentMessages } from '../services/chatService';
 
 // Handles chat-related events for a connected socket
 export const registerChatHandlers = (socket: Socket, namespace: Namespace): void => {
+  socket.on('chat:load', async () => {
+    const classroomId = findCurrentClassroom(socket);
+
+    if (!classroomId) {
+      socket.emit('chat:error', {
+        message: 'You must join a classroom first',
+      });
+      return;
+    }
+
+    try {
+      const messages = await getRecentMessages(classroomId);
+
+      socket.emit('chat:history', messages.reverse());
+
+    } catch (error) {
+      logger.error(
+        'chatSocket -> chat:load',
+        `Failed to load chat history for classroom ${classroomId}`
+      );
+
+      socket.emit('chat:error', {
+        message: 'Failed to load chat history',
+      });
+    }
+  });
+
   socket.on('chat:send', async (payload) => {
     const content = typeof payload?.content === 'string' ? payload.content : '';
     const user = socket.data.user;
