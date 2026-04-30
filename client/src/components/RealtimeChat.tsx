@@ -57,26 +57,43 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
           return (
             <div
               key={`${msg.userId}-${msg.createdAt}-${index}`}
-              className={`flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}
+              className={`flex gap-2 ${isOwn ? 'justify-end' : 'justify-start'}`}
             >
-              <div className="flex items-center gap-1.5 mb-0.5">
-                <span className="text-[10px] font-medium text-gray-500">
-                  {msg.name}
-                </span>
-                <span className="text-[10px] text-gray-300">
-                  {formatTimestamp(msg.createdAt)}
-                </span>
+              {!isOwn && (
+                <img
+                  src={msg.avatar}
+                  alt={`${msg.name}'s avatar`}
+                  className="w-7 h-7 rounded-full object-cover flex-shrink-0 mt-4"
+                />
+              )}
+
+              <div className={`flex flex-col max-w-[85%] ${isOwn ? 'items-end' : 'items-start'}`}>
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <span className="text-[10px] font-medium text-gray-500">
+                    {msg.name}
+                  </span>
+                  <span className="text-[10px] text-gray-300">
+                    {formatTimestamp(msg.createdAt)}
+                  </span>
+                </div>
+
+                <div
+                  className={`px-3 py-1.5 rounded-xl text-sm break-words ${isOwn
+                      ? 'bg-blue-600 text-white rounded-br-sm'
+                      : 'bg-gray-100 text-gray-800 rounded-bl-sm'
+                    }`}
+                >
+                  {msg.content}
+                </div>
               </div>
 
-              <div
-                className={`px-3 py-1.5 rounded-xl text-sm max-w-[85%] break-words ${
-                  isOwn
-                    ? 'bg-blue-600 text-white rounded-br-sm'
-                    : 'bg-gray-100 text-gray-800 rounded-bl-sm'
-                }`}
-              >
-                {msg.content}
-              </div>
+              {isOwn && (
+                <img
+                  src={msg.avatar}
+                  alt={`${msg.name}'s avatar`}
+                  className="w-7 h-7 rounded-full object-cover flex-shrink-0 mt-4"
+                />
+              )}
             </div>
           );
         })}
