@@ -23,7 +23,7 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
     } catch (error) {
       logger.error(
         'chatSocket -> chat:load',
-        `Failed to load chat history for classroom ${classroomId}`
+        `Failed to load chat history for classroom ${classroomId}: ${error instanceof Error ? error.message : String(error)}`
       );
 
       socket.emit('chat:error', {
@@ -92,7 +92,10 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
       // Broadcast to classroom
       namespace.to(classroomBroadcastName(classroomId)).emit('chat:message', message);
     } catch (error) {
-      logger.error('chatSocket -> chat:send', `Failed to save message for user ${user._id}`);
+      logger.error(
+        'chatSocket -> chat:send',
+        `Failed to save message for user ${user._id}: ${error instanceof Error ? error.message : String(error)}`
+      );
 
       socket.emit('chat:error', {
         message: 'Failed to send message',
