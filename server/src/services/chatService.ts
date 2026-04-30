@@ -16,12 +16,8 @@ export const saveMessage = async (data: SaveMessageInput) => {
 };
 
 // Get recent messages for a classroom (latest N)
-export const getRecentMessages = async (
-  classroomId: string,
-  limit = 50
-) => {
-  return ChatMessageModel
-    .find({ classroomId })
+export const getRecentMessages = async (classroomId: string, limit = 50) => {
+  return ChatMessageModel.find({ classroomId })
     .sort({ createdAt: -1 }) // latest first
     .limit(limit)
     .lean(); // return plain objects (faster)

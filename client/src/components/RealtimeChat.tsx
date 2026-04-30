@@ -13,11 +13,7 @@ const formatTimestamp = (ts: string): string => {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 };
 
-const RealtimeChat: React.FC<RealtimeChatProps> = ({
-  messages,
-  onSendMessage,
-  currentUserId,
-}) => {
+const RealtimeChat: React.FC<RealtimeChatProps> = ({ messages, onSendMessage, currentUserId }) => {
   const [inputValue, setInputValue] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -69,19 +65,18 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
 
               <div className={`flex flex-col max-w-[85%] ${isOwn ? 'items-end' : 'items-start'}`}>
                 <div className="flex items-center gap-1.5 mb-0.5">
-                  <span className="text-[10px] font-medium text-gray-500">
-                    {msg.name}
-                  </span>
+                  <span className="text-[10px] font-medium text-gray-500">{msg.name}</span>
                   <span className="text-[10px] text-gray-300">
                     {formatTimestamp(msg.createdAt)}
                   </span>
                 </div>
 
                 <div
-                  className={`px-3 py-1.5 rounded-xl text-sm break-words ${isOwn
+                  className={`px-3 py-1.5 rounded-xl text-sm break-words ${
+                    isOwn
                       ? 'bg-blue-600 text-white rounded-br-sm'
                       : 'bg-gray-100 text-gray-800 rounded-bl-sm'
-                    }`}
+                  }`}
                 >
                   {msg.content}
                 </div>

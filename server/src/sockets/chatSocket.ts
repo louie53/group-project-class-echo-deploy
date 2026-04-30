@@ -20,7 +20,6 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
       const messages = await getRecentMessages(classroomId);
 
       socket.emit('chat:history', messages.reverse());
-
     } catch (error) {
       logger.error(
         'chatSocket -> chat:load',
@@ -91,15 +90,9 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
       );
 
       // Broadcast to classroom
-      namespace
-        .to(classroomBroadcastName(classroomId))
-        .emit('chat:message', message);
-
+      namespace.to(classroomBroadcastName(classroomId)).emit('chat:message', message);
     } catch (error) {
-      logger.error(
-        'chatSocket -> chat:send',
-        `Failed to save message for user ${user._id}`
-      );
+      logger.error('chatSocket -> chat:send', `Failed to save message for user ${user._id}`);
 
       socket.emit('chat:error', {
         message: 'Failed to send message',

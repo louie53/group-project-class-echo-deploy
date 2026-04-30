@@ -73,8 +73,16 @@ const FocusRoomPage = () => {
   const building = navState?.building;
 
   // Connect to focus room socket (includes real-time room state + shared socket instance)
-  const { members, changeSeat, setStatus, pendingSeatId, isConnected, lastError, wasReplaced, socket } =
-    useFocusRoomSocket(classroomId);
+  const {
+    members,
+    changeSeat,
+    setStatus,
+    pendingSeatId,
+    isConnected,
+    lastError,
+    wasReplaced,
+    socket,
+  } = useFocusRoomSocket(classroomId);
   // Chat state & actions (uses the same socket; no new connection is created)
   const { messages, sendMessage } = useChat(socket);
   // Get current logged-in user from global auth context

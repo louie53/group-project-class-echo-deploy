@@ -64,7 +64,7 @@ export const useFocusRoomSocket = (classroomId: string | undefined): UseFocusRoo
     socket.on('connect', () => {
       setIsConnected(true);
       socket.emit('room:join', { classroomId });
-      socket.emit('chat:load');// Chat history can be loaded immediately on connect since the server queues messages until join is processed.
+      socket.emit('chat:load'); // Chat history can be loaded immediately on connect since the server queues messages until join is processed.
     });
 
     socket.on('disconnect', () => {
