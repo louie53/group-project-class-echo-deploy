@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { MessageCircle, Send } from 'lucide-react';
-import type { ChatMessage } from '../types';
+import type { ChatMessage } from '../types/chatMessage';
 
 interface RealtimeChatProps {
   messages: ChatMessage[];
@@ -8,12 +8,16 @@ interface RealtimeChatProps {
   currentUserId: string;
 }
 
-const formatTimestamp = (ts: number): string => {
+const formatTimestamp = (ts: string): string => {
   const date = new Date(ts);
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 };
 
-const RealtimeChat: React.FC<RealtimeChatProps> = ({ messages, onSendMessage, currentUserId }) => {
+const RealtimeChat: React.FC<RealtimeChatProps> = ({
+  messages,
+  onSendMessage,
+  currentUserId,
+}) => {
   const [inputValue, setInputValue] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -46,14 +50,24 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ messages, onSendMessage, cu
             <p className="text-[10px] m-0">Say hi to your classmates!</p>
           </div>
         )}
-        {messages.map((msg) => {
-          const isOwn = msg.senderId === currentUserId;
+
+        {messages.map((msg, index) => {
+          const isOwn = msg.userId === currentUserId;
+
           return (
-            <div key={msg.id} className={`flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}>
+            <div
+              key={`${msg.userId}-${msg.createdAt}-${index}`}
+              className={`flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}
+            >
               <div className="flex items-center gap-1.5 mb-0.5">
-                <span className="text-[10px] font-medium text-gray-500">{msg.senderName}</span>
-                <span className="text-[10px] text-gray-300">{formatTimestamp(msg.timestamp)}</span>
+                <span className="text-[10px] font-medium text-gray-500">
+                  {msg.name}
+                </span>
+                <span className="text-[10px] text-gray-300">
+                  {formatTimestamp(msg.createdAt)}
+                </span>
               </div>
+
               <div
                 className={`px-3 py-1.5 rounded-xl text-sm max-w-[85%] break-words ${
                   isOwn
@@ -66,6 +80,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ messages, onSendMessage, cu
             </div>
           );
         })}
+
         <div ref={messagesEndRef} />
       </div>
 
@@ -78,6 +93,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ messages, onSendMessage, cu
           placeholder="Type a message..."
           className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50"
         />
+
         <button
           type="submit"
           disabled={!inputValue.trim()}

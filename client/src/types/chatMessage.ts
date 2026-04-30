@@ -1,7 +1,7 @@
 export interface ChatMessage {
-  id: string;
-  senderId: string;
-  senderName: string;
+  userId: string;
+  avatar?: string;
+  name: string;
   content: string;
-  timestamp: number;
+  createdAt: string;
 }

@@ -7,9 +7,10 @@ import DynamicDisplay, { type SeatedCharacter } from '../components/DynamicDispl
 import RealtimeChat from '../components/RealtimeChat';
 import { DEFAULT_CHARACTER_ID, findCharacterSprite } from '../constants/characterSprites';
 import { useFocusRoomSocket } from '../hooks/useFocusRoomSocket';
-import type { Building, ChatMessage, ClassroomApi, RoomUser } from '../types';
+import type { Building, ClassroomApi, RoomUser } from '../types';
 import type { FocusRoomMember, FocusRoomMemberStatus } from '../types/focusRoomSocket';
 import { flagFromCountryCode } from '../utils/flag';
+import { useChat } from '../hooks/useChat';
 
 interface FocusRoomLocationState {
   classroom?: ClassroomApi;
@@ -72,8 +73,11 @@ const FocusRoomPage = () => {
   const classroom = navState?.classroom;
   const building = navState?.building;
 
-  const { members, changeSeat, setStatus, pendingSeatId, isConnected, lastError, wasReplaced } =
+  // Connect to focus room socket (includes real-time room state + shared socket instance)
+  const { members, changeSeat, setStatus, pendingSeatId, isConnected, lastError, wasReplaced, socket } =
     useFocusRoomSocket(classroomId);
+  // Chat state & actions (uses the same socket; no new connection is created)
+  const { messages, sendMessage } = useChat(socket);
 
   const [leftWidth, setLeftWidth] = useState(LEFT_DEFAULT);
   const [rightWidth, setRightWidth] = useState(RIGHT_DEFAULT);
@@ -135,7 +139,6 @@ const FocusRoomPage = () => {
     [changeSeat]
   );
 
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   useEffect(() => {
@@ -162,18 +165,6 @@ const FocusRoomPage = () => {
     },
     [setStatus]
   );
-
-  const handleSendMessage = useCallback((content: string) => {
-    const newMessage: ChatMessage = {
-      id: `msg-${Date.now()}`,
-      senderId: CURRENT_USER_ID,
-      senderName: 'You',
-      content,
-      timestamp: Date.now(),
-    };
-    setMessages((prev) => [...prev, newMessage]);
-    // TODO: chat teammate will wire this to the shared socket via chat:* events
-  }, []);
 
   const sideTransition = isDragging ? 'none' : 'width 0.2s ease';
 
@@ -315,7 +306,7 @@ const FocusRoomPage = () => {
         >
           <RealtimeChat
             messages={messages}
-            onSendMessage={handleSendMessage}
+            onSendMessage={sendMessage}
             currentUserId={CURRENT_USER_ID}
           />
         </div>
