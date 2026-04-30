@@ -11,13 +11,12 @@ import type { Building, ClassroomApi, RoomUser } from '../types';
 import type { FocusRoomMember, FocusRoomMemberStatus } from '../types/focusRoomSocket';
 import { flagFromCountryCode } from '../utils/flag';
 import { useChat } from '../hooks/useChat';
+import { useAuth } from '../hooks/useAuth';
 
 interface FocusRoomLocationState {
   classroom?: ClassroomApi;
   building?: Building;
 }
-
-const CURRENT_USER_ID = 'self';
 
 const LEFT_DEFAULT = 280;
 const LEFT_MIN = 220;
@@ -78,6 +77,11 @@ const FocusRoomPage = () => {
     useFocusRoomSocket(classroomId);
   // Chat state & actions (uses the same socket; no new connection is created)
   const { messages, sendMessage } = useChat(socket);
+  // Get current logged-in user from global auth context
+  // Note: This is NOT derived from room members — it's the authenticated user identity
+  // Used for chat UI (e.g. align my messages to the right)
+  const { user } = useAuth();
+  const currentUserId = user?._id ?? '';
 
   const [leftWidth, setLeftWidth] = useState(LEFT_DEFAULT);
   const [rightWidth, setRightWidth] = useState(RIGHT_DEFAULT);
@@ -307,7 +311,7 @@ const FocusRoomPage = () => {
           <RealtimeChat
             messages={messages}
             onSendMessage={sendMessage}
-            currentUserId={CURRENT_USER_ID}
+            currentUserId={currentUserId}
           />
         </div>
       </div>
