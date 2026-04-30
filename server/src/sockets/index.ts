@@ -1,5 +1,5 @@
 import type { Server as HttpServer } from 'http';
-import { Server as SocketIOServer } from 'socket.io';
+import { Server as SocketIOServer, type Socket } from 'socket.io';
 
 import { logger } from '../utils/logger';
 import { registerFocusRoomHandlers } from './focusRoomSocket';
@@ -17,12 +17,14 @@ export const initSocketIO = (httpServer: HttpServer): SocketIOServer => {
   const focusRoomNs = io.of(FOCUS_ROOM_NAMESPACE);
   focusRoomNs.use(jwtAuthMiddleware);
   focusRoomNs.use(singleConnectionMiddleware(focusRoomNs));
-  registerFocusRoomHandlers(focusRoomNs);
 
-  // Extension point: chat handlers should mount on the same namespace via
-  //   import { registerChatHandlers } from './chatSocket';
-  //   registerChatHandlers(focusRoomNs);
-  // They will share the JWT auth + single-connection enforcement above.
+  // Move connection handling here so this namespace has a single connection entry point.
+  focusRoomNs.on('connection', (socket: Socket) => {
+    const userId = (socket.data.user._id as { toString: () => string }).toString();
+    logger.info('focusRoomSocket -> connection', `User connected: ${userId} (${socket.id})`);
+
+    registerFocusRoomHandlers(socket, focusRoomNs); // pass socket + namespace
+  });
 
   logger.info('sockets -> initSocketIO', `Socket.IO initialised on ${FOCUS_ROOM_NAMESPACE}`);
 
