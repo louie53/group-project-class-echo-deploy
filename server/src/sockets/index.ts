@@ -4,6 +4,7 @@ import { Server as SocketIOServer, type Socket } from 'socket.io';
 import { logger } from '../utils/logger';
 import { registerFocusRoomHandlers } from './focusRoomSocket';
 import { FOCUS_ROOM_NAMESPACE, jwtAuthMiddleware, singleConnectionMiddleware } from './socketAuth';
+import { registerChatHandlers } from './chatSocket';
 
 export const initSocketIO = (httpServer: HttpServer): SocketIOServer => {
   const io = new SocketIOServer(httpServer, {
@@ -24,6 +25,7 @@ export const initSocketIO = (httpServer: HttpServer): SocketIOServer => {
     logger.info('focusRoomSocket -> connection', `User connected: ${userId} (${socket.id})`);
 
     registerFocusRoomHandlers(socket, focusRoomNs); // pass socket + namespace
+    registerChatHandlers(socket, focusRoomNs); // pass socket + namespace
   });
 
   logger.info('sockets -> initSocketIO', `Socket.IO initialised on ${FOCUS_ROOM_NAMESPACE}`);
