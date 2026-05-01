@@ -1,6 +1,6 @@
 import type { ProfileDashboard } from '../types/profile';
 
-export const getMockProfileDashboard = (_userId?: string): ProfileDashboard => {
+export const getMockProfileDashboard = (): ProfileDashboard => {
   return {
     stats: {
       focusHours: '128h',

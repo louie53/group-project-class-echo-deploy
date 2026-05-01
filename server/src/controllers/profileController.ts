@@ -16,7 +16,7 @@ export const getProfileDashboard = async (
 
     res.status(200).json({
       success: true,
-      data: getMockProfileDashboard(req.user._id.toString()),
+      data: getMockProfileDashboard(),
     });
   } catch (error) {
     logger.error(
