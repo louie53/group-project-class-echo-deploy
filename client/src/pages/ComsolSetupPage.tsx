@@ -113,7 +113,9 @@ export default function ComsolSetupPage() {
   const profileAvatarOptions = user?.avatar
     ? [user.avatar, ...PREDEFINED_PROFILE_AVATARS.filter((avatar) => avatar !== user.avatar)]
     : PREDEFINED_PROFILE_AVATARS;
-  const [editableProfile, setEditableProfile] = useState<EditableProfile>(() => toEditableProfile(user));
+  const [editableProfile, setEditableProfile] = useState<EditableProfile>(() =>
+    toEditableProfile(user)
+  );
   const [visibility, setVisibility] = useState<Record<VisibilityKey, boolean>>(() =>
     toVisibilityState(user?.profile)
   );
@@ -246,7 +248,8 @@ export default function ComsolSetupPage() {
     }
   };
 
-  const countryName = countryNameByCode.get(editableProfile.countryCode) ?? editableProfile.countryCode;
+  const countryName =
+    countryNameByCode.get(editableProfile.countryCode) ?? editableProfile.countryCode;
 
   const viewSessionHistory = () => {
     navigate('/focus-room');
@@ -316,14 +319,23 @@ export default function ComsolSetupPage() {
 
           <section className="line-three">
             {dashboard ? (
-              <AchievementsCard achievements={dashboard.achievements} onViewAll={viewSessionHistory} />
+              <AchievementsCard
+                achievements={dashboard.achievements}
+                onViewAll={viewSessionHistory}
+              />
             ) : null}
           </section>
         </section>
 
-        {profileError ? <p className="profile-status profile-status-error">{profileError}</p> : null}
-        {dashboardError ? <p className="profile-status profile-status-error">{dashboardError}</p> : null}
-        {profileFeedback ? <p className="profile-status profile-status-success">{profileFeedback}</p> : null}
+        {profileError ? (
+          <p className="profile-status profile-status-error">{profileError}</p>
+        ) : null}
+        {dashboardError ? (
+          <p className="profile-status profile-status-error">{dashboardError}</p>
+        ) : null}
+        {profileFeedback ? (
+          <p className="profile-status profile-status-success">{profileFeedback}</p>
+        ) : null}
 
         <footer className="footer-message">
           Keep learning, keep growing. You are doing great!
@@ -486,7 +498,12 @@ function EditProfileCard({
         />
       </div>
 
-      <button type="button" className="blue-button" onClick={() => void onSaveChanges()} disabled={isSaving}>
+      <button
+        type="button"
+        className="blue-button"
+        onClick={() => void onSaveChanges()}
+        disabled={isSaving}
+      >
         {isSaving ? 'Saving...' : 'Save Changes'}
       </button>
     </section>
@@ -559,7 +576,12 @@ function EditableCountryRow({
         <strong className="flag-value">
           {value ? (
             <>
-              <ReactCountryFlag className="country-flag" countryCode={value.value} svg aria-label={value.label} />
+              <ReactCountryFlag
+                className="country-flag"
+                countryCode={value.value}
+                svg
+                aria-label={value.label}
+              />
               {value.label}
             </>
           ) : (

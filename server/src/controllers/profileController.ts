@@ -19,7 +19,11 @@ export const getProfileDashboard = async (
       data: getMockProfileDashboard(req.user._id.toString()),
     });
   } catch (error) {
-    logger.error('profileController -> getProfileDashboard', 'Failed to retrieve profile dashboard', error);
+    logger.error(
+      'profileController -> getProfileDashboard',
+      'Failed to retrieve profile dashboard',
+      error
+    );
     next(error);
   }
 };

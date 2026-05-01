@@ -1278,9 +1278,8 @@
 .history-callout h3 {
   font-size: 20px;
 }
- 
- 
-.recent-card-readonly,
+
+    .recent-card-readonly,
 .recent-card-readonly * {
   pointer-events: none;
   user-select: none;
