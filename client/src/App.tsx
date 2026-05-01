@@ -7,8 +7,7 @@ import { AuthProvider } from './context/AuthContext';
 import UsersExamplePage from './pages/UsersExamplePage';
 import FocusRoomPage from './pages/FocusRoomPage';
 import LoginPage from './pages/LoginPage';
-import DevLoginPage from './pages/DevLoginPage';
-import MockupProfilePage from './pages/MockupProfilePage';
+import ComsolSetupPage from './pages/ComsolSetupPage';
 
 // Temporary placeholders until we create the actual pages
 const Home = () => (
@@ -38,7 +37,6 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/dev-login" element={<DevLoginPage />} />
 
           <Route element={<ProtectedRoute />}>
             {/* Home uses MapLayout: Header + full-height map, no padding */}
@@ -51,8 +49,7 @@ function App() {
               <Route path="study-room" element={<Home />} />
               <Route path="users-example" element={<UsersExamplePage />} />
               <Route path="focus-room" element={<FocusRoomPage />} />
-              <Route path="focus-room/:classroomId" element={<FocusRoomPage />} />
-              <Route path="mockup-profile" element={<MockupProfilePage />} />
+              <Route path="profile" element={<ComsolSetupPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Route>

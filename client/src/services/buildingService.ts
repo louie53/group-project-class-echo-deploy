@@ -23,18 +23,3 @@ export const fetchClassrooms = async (buildingId: string): Promise<ClassroomApi[
     throw error;
   }
 };
-export const searchClassroomsGlobal = async (query: string): Promise<ClassroomApi[]> => {
-  try {
-    const response = await apiClient.get<unknown, ApiResponse<ClassroomApi[]>>(
-      `/buildings/search/classrooms?q=${encodeURIComponent(query)}`
-    );
-    return response.data;
-  } catch (error) {
-    logger.error(
-      'buildingService -> searchClassroomsGlobal',
-      'Failed to search classrooms globally',
-      error
-    );
-    throw error;
-  }
-};

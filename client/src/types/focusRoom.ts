@@ -15,3 +15,11 @@ export interface RoomUser {
   goal?: string;
   feeling?: string;
 }
+
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  content: string;
+  timestamp: number;
+}
