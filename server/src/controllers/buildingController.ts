@@ -52,3 +52,40 @@ export const getClassroomsByBuilding = async (
     next(new AppError('Failed to retrieve classrooms from the database', 500));
   }
 };
+
+// @desc    Search all classrooms globally across the campus
+// @route   GET /api/buildings/search/classrooms?q=...
+export const searchGlobalClassrooms = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { q } = req.query;
+
+    if (!q || typeof q !== 'string') {
+      res.status(400).json({ success: false, message: 'Please provide a search query' });
+      return;
+    }
+
+    const escapedQuery = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const searchRegex = new RegExp(escapedQuery, 'i');
+
+    const classrooms = await Classroom.find({
+      isAvailable: true,
+      $or: [{ roomNumber: searchRegex }, { name: searchRegex }],
+    })
+      .populate('building', 'name code x y w h color')
+      .limit(20)
+      .sort({ roomNumber: 1 });
+
+    res.status(200).json({ success: true, count: classrooms.length, data: classrooms });
+  } catch (error) {
+    logger.error(
+      'buildingController -> searchGlobalClassrooms',
+      'Error searching classrooms',
+      error
+    );
+    next(new AppError('Failed to search classrooms from the database', 500));
+  }
+};

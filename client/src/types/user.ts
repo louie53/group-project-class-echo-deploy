@@ -38,4 +38,9 @@ export interface User {
   providers: UserProviders;
   createdAt: string;
   lastLoginAt?: string;
+  // Flat fields written by the mockup profile API (PATCH /api/mockup/profile).
+  // Kept optional so existing flows that use the nested `profile` object stay valid.
+  nationality?: string;
+  major?: string;
+  roomAvatarUrl?: string;
 }

@@ -22,6 +22,7 @@ export interface ClassroomApi {
   roomType: string;
   capacity: number;
   isAvailable: boolean;
+  building?: BuildingApi;
 }
 
 // Merged type used for rendering: API data + UI overlay

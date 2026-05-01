@@ -67,6 +67,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await updateProfile({ avatar });
   };
 
+  const applyUser = (nextUser: User) => {
+    setUser(nextUser);
+  };
+
   const logout = () => {
     clearStoredToken();
     setUser(null);
@@ -83,6 +87,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loginWithGoogle,
         updateProfile,
         updateProfileAvatar,
+        applyUser,
         logout,
       }}
     >
