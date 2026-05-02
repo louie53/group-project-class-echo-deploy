@@ -134,5 +134,4 @@ Our repository operates on a Feature Branching workflow based off of `main`.
 3. **Pull Requests (PR):**
    - Verify formatting and linting locally (`npm run format && npm run lint`).
    - Create a PR against `main` to trigger CI.
-   - **Up-to-Date Requirement:** Your PR branch MUST be up to date with `main` before merging. The GitHub Actions CI check will fail if your branch is behind `main`. Pull `origin main` locally to resolve conflicts before pushing.
    - **Protection Rule:** PRs must pass CI checks and obtain **2 teammate approvals** before merging.

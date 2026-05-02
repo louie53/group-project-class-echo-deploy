@@ -71,7 +71,7 @@ export const useFocusRoomSocket = (classroomId: string | undefined): UseFocusRoo
       setIsConnected(false);
     });
 
-    socket.on('connect_error', (err) => {
+    socket.on('connect_error', (err: Error) => {
       logger.error('useFocusRoomSocket', 'Socket connect error', err);
       setLastError({ code: 'invalid_classroom', message: err.message });
     });
