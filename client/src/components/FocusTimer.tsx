@@ -1,191 +1,329 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Play, Pause, RotateCcw, Clock } from 'lucide-react';
-import type { FocusSession } from '../types';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import type { FocusRoomMemberStatus } from '../types/focusRoomSocket';
+import '../styles/stardew.css';
 
 interface FocusTimerProps {
-  onSessionUpdate: (session: FocusSession) => void;
+  onStart: (payload: FocusRoomMemberStatus) => void;
 }
 
-const DURATION_OPTIONS = [15, 25, 40, 60, 90];
+type NoteItem = { text: string; display: boolean };
 
-const formatTime = (totalSeconds: number): string => {
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  if (hours > 0) {
-    return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+// ── Timer constants ──────────────────────────────────────────────
+const DEFAULT_FOCUS = 25 * 60;
+const DEFAULT_BREAK = 5 * 60;
+const MAX_CHARS = 100;
+
+const EMPTY_ITEMS = (): NoteItem[] => [
+  { text: '', display: false },
+  { text: '', display: false },
+];
+
+function secsToDisplay(secs: number): string {
+  const m = String(Math.floor(secs / 60)).padStart(2, '0');
+  const s = String(secs % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function parseInput(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (/^\d{1,2}:\d{2}$/.test(trimmed)) {
+    const [mStr, sStr] = trimmed.split(':');
+    const total = Math.min(Number(mStr), 99) * 60 + Math.min(Number(sStr), 59);
+    return total > 0 ? total : null;
   }
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-};
+  const n = parseInt(trimmed, 10);
+  if (!isNaN(n) && n > 0) return Math.min(n, 99) * 60;
+  return null;
+}
 
-const FocusTimer: React.FC<FocusTimerProps> = ({ onSessionUpdate }) => {
-  const [durationMinutes, setDurationMinutes] = useState(25);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+/** Build room status from current arrays — only display=true items are included. */
+function buildStatus(objs: NoteItem[], notes: NoteItem[]): FocusRoomMemberStatus {
+  const visibleObjs = objs.filter((o) => o.display && o.text.trim());
+  const visibleNotes = notes.filter((n) => n.display && n.text.trim());
+  return {
+    goal: visibleObjs[0]?.text ?? '',
+    thoughts: [
+      ...visibleObjs.slice(1).map((o) => o.text),
+      ...visibleNotes.map((n) => n.text),
+    ],
+  };
+}
+
+const FocusTimer = ({ onStart }: FocusTimerProps) => {
+  // ── Timer state ──────────────────────────────────────────────
+  const [mode, setMode] = useState<'focus' | 'break'>('focus');
   const [isRunning, setIsRunning] = useState(false);
-  const [goalText, setGoalText] = useState('');
-  const [feelingText, setFeelingText] = useState('');
-  const [hasStarted, setHasStarted] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(DEFAULT_FOCUS);
+  const [editing, setEditing] = useState(false);
+  const [inputVal, setInputVal] = useState('');
 
-  const totalSeconds = durationMinutes * 60;
-  const remainingSeconds = Math.max(totalSeconds - elapsedSeconds, 0);
-  const progress = totalSeconds > 0 ? Math.min(elapsedSeconds / totalSeconds, 1) : 0;
-  const isOvertime = elapsedSeconds > totalSeconds;
+  // ── Note state ───────────────────────────────────────────────
+  const [objectives, setObjectives] = useState<NoteItem[]>(EMPTY_ITEMS);
+  const [mindNotes, setMindNotes] = useState<NoteItem[]>(EMPTY_ITEMS);
 
+  const intervalRef  = useRef<ReturnType<typeof setInterval> | null>(null);
+  const debounceRef  = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onStartRef   = useRef(onStart);
+  useEffect(() => { onStartRef.current = onStart; }, [onStart]);
+
+  // ── Timer tick ───────────────────────────────────────────────
   useEffect(() => {
-    if (!isRunning) return;
-    const interval = setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
+    if (!isRunning) {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      return;
+    }
+    intervalRef.current = setInterval(() => {
+      setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
-    return () => clearInterval(interval);
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [isRunning]);
 
-  const syncSession = useCallback(
-    (running: boolean, elapsed: number) => {
-      onSessionUpdate({
-        goalText,
-        feelingText,
-        durationMinutes,
-        elapsedSeconds: elapsed,
-        isRunning: running,
-      });
-    },
-    [goalText, feelingText, durationMinutes, onSessionUpdate]
-  );
+  useEffect(() => {
+    if (timeLeft === 0 && isRunning) {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      setIsRunning(false);
+    }
+  }, [timeLeft, isRunning]);
 
-  const handleStart = () => {
-    setIsRunning(true);
-    setHasStarted(true);
-    syncSession(true, elapsedSeconds);
+  // ── Broadcast helpers ────────────────────────────────────────
+  /** Immediate emit — used for Display toggles and Start button. */
+  const broadcastNow = useCallback((objs: NoteItem[], notes: NoteItem[]) => {
+    onStartRef.current(buildStatus(objs, notes));
+  }, []);
+
+  /** Debounced emit — used while the user is still typing. */
+  const broadcastDebounced = useCallback((objs: NoteItem[], notes: NoteItem[]) => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      onStartRef.current(buildStatus(objs, notes));
+    }, 600);
+  }, []);
+
+  // ── Objective handlers ───────────────────────────────────────
+  const handleObjectiveText = (idx: number, val: string) => {
+    const next = objectives.map((o, i) =>
+      i === idx ? { ...o, text: val.slice(0, MAX_CHARS) } : o
+    );
+    setObjectives(next);
+    if (next[idx].display) broadcastDebounced(next, mindNotes);
   };
 
-  const handlePause = () => {
+  const handleObjectiveDisplay = (idx: number) => {
+    const next = objectives.map((o, i) =>
+      i === idx ? { ...o, display: !o.display } : o
+    );
+    setObjectives(next);
+    broadcastNow(next, mindNotes);
+  };
+
+  // ── Mind-note handlers ───────────────────────────────────────
+  const handleMindNoteText = (idx: number, val: string) => {
+    const next = mindNotes.map((n, i) =>
+      i === idx ? { ...n, text: val.slice(0, MAX_CHARS) } : n
+    );
+    setMindNotes(next);
+    if (next[idx].display) broadcastDebounced(objectives, next);
+  };
+
+  const handleMindNoteDisplay = (idx: number) => {
+    const next = mindNotes.map((n, i) =>
+      i === idx ? { ...n, display: !n.display } : n
+    );
+    setMindNotes(next);
+    broadcastNow(objectives, next);
+  };
+
+  // ── Timer controls ───────────────────────────────────────────
+  const handleModeSelect = (next: 'focus' | 'break') => {
+    if (next === mode) return;
+    if (intervalRef.current) clearInterval(intervalRef.current);
     setIsRunning(false);
-    syncSession(false, elapsedSeconds);
+    setMode(next);
+    setTimeLeft(next === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK);
+  };
+
+  const handleStartPause = () => {
+    if (isRunning) {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      setIsRunning(false);
+    } else {
+      if (timeLeft === 0) setTimeLeft(mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK);
+      setIsRunning(true);
+      broadcastNow(objectives, mindNotes);
+    }
   };
 
   const handleReset = () => {
+    if (intervalRef.current) clearInterval(intervalRef.current);
     setIsRunning(false);
-    setElapsedSeconds(0);
-    setHasStarted(false);
-    syncSession(false, 0);
+    setTimeLeft(mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK);
   };
 
+  const handleDisplayClick = () => {
+    if (!isRunning) {
+      setInputVal(secsToDisplay(timeLeft));
+      setEditing(true);
+    }
+  };
+
+  const commitEdit = () => {
+    const parsed = parseInput(inputVal);
+    if (parsed !== null) setTimeLeft(parsed);
+    setEditing(false);
+  };
+
+  // ── Render ───────────────────────────────────────────────────
   return (
-    <div className="flex flex-col h-full bg-white border-r border-gray-200">
-      {/* Header */}
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
-        <Clock size={18} className="text-orange-500" />
-        <h2 className="text-sm font-semibold text-gray-800 m-0">Focus Timer</h2>
+    <aside className="sdv-sidebar" style={{ width: '100%', minWidth: 0, maxWidth: 'none', height: '100%', minHeight: 0 }}>
+      {/* ── Header ── */}
+      <div className="sdv-header">
+        <div className="sdv-icon-frame">
+          <img
+            src="/tomato.png"
+            alt="tomato"
+            style={{ width: 60, height: 60, objectFit: 'contain', imageRendering: 'pixelated' }}
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+              const fb = e.currentTarget.nextSibling as HTMLElement | null;
+              if (fb) fb.style.display = 'block';
+            }}
+          />
+          <span className="icon-fallback" style={{ display: 'none', fontSize: 42 }}>🍅</span>
+        </div>
+        <span className="sdv-header-title">Tomato Timer</span>
       </div>
 
-      <div className="flex-1 flex flex-col p-4 gap-4 overflow-y-auto">
-        {/* Timer Display */}
-        <div className="flex flex-col items-center gap-3">
-          {/* Circular Progress */}
-          <div className="relative w-36 h-36">
-            <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
-              <circle cx="60" cy="60" r="54" fill="none" stroke="#f3f4f6" strokeWidth="8" />
-              <circle
-                cx="60"
-                cy="60"
-                r="54"
-                fill="none"
-                stroke={isOvertime ? '#f59e0b' : '#3b82f6'}
-                strokeWidth="8"
-                strokeLinecap="round"
-                strokeDasharray={`${2 * Math.PI * 54}`}
-                strokeDashoffset={`${2 * Math.PI * 54 * (1 - progress)}`}
-                className="transition-all duration-1000"
-              />
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-2xl font-mono font-bold text-gray-900">
-                {isOvertime
-                  ? formatTime(elapsedSeconds - totalSeconds)
-                  : formatTime(remainingSeconds)}
-              </span>
-              {isOvertime && <span className="text-xs text-amber-600 font-medium">overtime</span>}
-            </div>
-          </div>
+      {/* ── Scrollable body ── */}
+      <div className="sdv-body">
 
-          {/* Duration Selector */}
-          {!hasStarted && (
-            <div className="flex gap-1.5 flex-wrap justify-center">
-              {DURATION_OPTIONS.map((min) => (
-                <button
-                  key={min}
-                  onClick={() => setDurationMinutes(min)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
-                    durationMinutes === min
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
-                  }`}
-                >
-                  {min}m
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Controls */}
-          <div className="flex gap-2">
-            {!isRunning ? (
-              <button
-                onClick={handleStart}
-                className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium cursor-pointer border-none hover:bg-blue-700 transition-colors"
-              >
-                <Play size={16} />
-                {hasStarted ? 'Resume' : 'Start'}
-              </button>
-            ) : (
-              <button
-                onClick={handlePause}
-                className="flex items-center gap-1.5 px-4 py-2 bg-amber-500 text-white rounded-lg text-sm font-medium cursor-pointer border-none hover:bg-amber-600 transition-colors"
-              >
-                <Pause size={16} />
-                Pause
-              </button>
-            )}
-            {hasStarted && (
-              <button
-                onClick={handleReset}
-                className="flex items-center gap-1.5 px-3 py-2 bg-gray-100 text-gray-600 rounded-lg text-sm font-medium cursor-pointer border border-gray-200 hover:bg-gray-200 transition-colors"
-              >
-                <RotateCcw size={16} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Goal & Feeling Inputs */}
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-              Focus Goal
-            </label>
+        {/* Timer display — click to edit when paused */}
+        <div
+          className="sdv-timer-display"
+          onClick={handleDisplayClick}
+          title={!isRunning ? 'Click to edit' : ''}
+          style={{ cursor: !isRunning ? 'text' : 'default' }}
+        >
+          {editing ? (
             <input
-              type="text"
-              value={goalText}
-              onChange={(e) => setGoalText(e.target.value)}
-              placeholder="e.g. Finish COMPSCI lecture notes"
-              className="px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50"
+              className="sdv-timer-input"
+              autoFocus
+              value={inputVal}
+              onChange={(e) => setInputVal(e.target.value)}
+              onBlur={commitEdit}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitEdit();
+                if (e.key === 'Escape') setEditing(false);
+              }}
             />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-              How are you feeling?
-            </label>
-            <textarea
-              value={feelingText}
-              onChange={(e) => setFeelingText(e.target.value)}
-              placeholder="e.g. Excited about the weekend!"
-              rows={2}
-              className="px-3 py-2 border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-gray-50 resize-none"
-            />
-          </div>
+          ) : (
+            <span className="sdv-timer-text">{secsToDisplay(timeLeft)}</span>
+          )}
         </div>
+
+        {/* Focus / Break toggle */}
+        <div className="sdv-mode-toggle">
+          <button
+            className={`sdv-mode-btn${mode === 'focus' ? ' sdv-mode-active' : ' sdv-mode-dimmed'}`}
+            onClick={() => handleModeSelect('focus')}
+            title="Focus mode"
+          >
+            <img className="sdv-btn-img" src="/Focus.png" alt="Focus" />
+          </button>
+          <button
+            className={`sdv-mode-btn${mode === 'break' ? ' sdv-mode-active' : ' sdv-mode-dimmed'}`}
+            onClick={() => handleModeSelect('break')}
+            title="Break mode"
+          >
+            <img className="sdv-btn-img" src="/Break.png" alt="Break" />
+          </button>
+        </div>
+
+        {/* Start/Pause + Reset */}
+        <div className="sdv-btn-grid">
+          <button
+            className="sdv-btn"
+            onClick={handleStartPause}
+            title={isRunning ? 'Pause' : 'Start'}
+          >
+            <img
+              className="sdv-btn-img"
+              src={isRunning ? '/Pause.png' : '/Start.png'}
+              alt={isRunning ? 'Pause' : 'Start'}
+            />
+          </button>
+          <button className="sdv-btn" onClick={handleReset} title="Reset">
+            <img className="sdv-btn-img" src="/Reset.png" alt="Reset" />
+          </button>
+        </div>
+
+        <div className="sdv-divider" />
+
+        {/* ── Objectives ── */}
+        <p className="sdv-section-title">Objective</p>
+        {objectives.map((obj, idx) => (
+          <div key={idx} className="sdv-objective-row">
+            <textarea
+              className="sdv-mind-input"
+              rows={2}
+              value={obj.text}
+              onChange={(e) => handleObjectiveText(idx, e.target.value)}
+              placeholder="Type objective..."
+              maxLength={MAX_CHARS}
+            />
+            <label className="sdv-display-label">
+              <input
+                type="checkbox"
+                className="sdv-display-checkbox"
+                checked={obj.display}
+                onChange={() => handleObjectiveDisplay(idx)}
+              />
+              <span>Display</span>
+            </label>
+          </div>
+        ))}
+
+        <div className="sdv-divider" />
+
+        {/* ── On Your Mind ── */}
+        <p className="sdv-section-title">On Your Mind</p>
+        {mindNotes.map((note, idx) => (
+          <div key={idx} className="sdv-mind-row">
+            <span className="sdv-cloud-icon">☁️</span>
+            <div className="sdv-mind-col">
+              <textarea
+                className="sdv-mind-input"
+                rows={2}
+                value={note.text}
+                onChange={(e) => handleMindNoteText(idx, e.target.value)}
+                placeholder="Type something..."
+                maxLength={MAX_CHARS}
+              />
+              <label className="sdv-display-label">
+                <input
+                  type="checkbox"
+                  className="sdv-display-checkbox"
+                  checked={note.display}
+                  onChange={() => handleMindNoteDisplay(idx)}
+                />
+                <span>Display</span>
+              </label>
+            </div>
+          </div>
+        ))}
+
+        <div className="sdv-spacer" />
       </div>
-    </div>
+
+      {/* ── Pixel grass footer ── */}
+      <div className="sdv-footer">
+        <div
+          style={{
+            height: 28,
+            background: 'linear-gradient(180deg, #b8845a 0%, #a07048 60%, #7a5030 100%)',
+          }}
+        />
+      </div>
+    </aside>
   );
 };
 
