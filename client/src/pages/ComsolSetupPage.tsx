@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Select, { type SingleValue } from 'react-select';
 import countryList from 'react-select-country-list';
 import ReactCountryFlag from 'react-country-flag';
-import { useNavigate } from 'react-router-dom';
 import './ComsolSetupPage.css';
 import {
   CHARACTER_SPRITES,
@@ -99,13 +98,14 @@ const toEditableProfile = (user: User | null): EditableProfile => ({
 });
 
 export default function ComsolSetupPage() {
-  const navigate = useNavigate();
   const { user, updateProfileAvatar, updateProfile } = useAuth();
   const classroomAvatarOptions = CHARACTER_SPRITES.map((sprite) => sprite.id);
   const profileAvatarOptions = user?.avatar
     ? [user.avatar, ...PREDEFINED_PROFILE_AVATARS.filter((avatar) => avatar !== user.avatar)]
     : PREDEFINED_PROFILE_AVATARS;
-  const [editableProfile, setEditableProfile] = useState<EditableProfile>(() => toEditableProfile(user));
+  const [editableProfile, setEditableProfile] = useState<EditableProfile>(() =>
+    toEditableProfile(user)
+  );
   const [visibility, setVisibility] = useState<Record<VisibilityKey, boolean>>(() =>
     toVisibilityState(user?.profile)
   );
@@ -240,11 +240,8 @@ export default function ComsolSetupPage() {
     }
   };
 
-  const countryName = countryNameByCode.get(editableProfile.countryCode) ?? editableProfile.countryCode;
-
-  const viewSessionHistory = () => {
-    navigate('/focus-room');
-  };
+  const countryName =
+    countryNameByCode.get(editableProfile.countryCode) ?? editableProfile.countryCode;
 
   return (
     <main className="comsol-page">
@@ -309,15 +306,19 @@ export default function ComsolSetupPage() {
           </section>
 
           <section className="line-three">
-            {dashboard ? (
-              <AchievementsCard achievements={dashboard.achievements} onViewAll={viewSessionHistory} />
-            ) : null}
+            {dashboard ? <AchievementsCard achievements={dashboard.achievements} /> : null}
           </section>
         </section>
 
-        {profileError ? <p className="profile-status profile-status-error">{profileError}</p> : null}
-        {dashboardError ? <p className="profile-status profile-status-error">{dashboardError}</p> : null}
-        {profileFeedback ? <p className="profile-status profile-status-success">{profileFeedback}</p> : null}
+        {profileError ? (
+          <p className="profile-status profile-status-error">{profileError}</p>
+        ) : null}
+        {dashboardError ? (
+          <p className="profile-status profile-status-error">{dashboardError}</p>
+        ) : null}
+        {profileFeedback ? (
+          <p className="profile-status profile-status-success">{profileFeedback}</p>
+        ) : null}
 
         <footer className="footer-message">
           Keep learning, keep growing. You are doing great!
@@ -480,7 +481,12 @@ function EditProfileCard({
         />
       </div>
 
-      <button type="button" className="blue-button" onClick={() => void onSaveChanges()} disabled={isSaving}>
+      <button
+        type="button"
+        className="blue-button"
+        onClick={() => void onSaveChanges()}
+        disabled={isSaving}
+      >
         {isSaving ? 'Saving...' : 'Save Changes'}
       </button>
     </section>
@@ -553,7 +559,12 @@ function EditableCountryRow({
         <strong className="flag-value">
           {value ? (
             <>
-              <ReactCountryFlag className="country-flag" countryCode={value.value} svg aria-label={value.label} />
+              <ReactCountryFlag
+                className="country-flag"
+                countryCode={value.value}
+                svg
+                aria-label={value.label}
+              />
               {value.label}
             </>
           ) : (
@@ -647,7 +658,8 @@ function AvatarUsageCard({
   onAvatarClick: () => void;
   onAvatarSelect: (avatar: string) => void;
 }) {
-  const selectedAvatarSrc = resolveCharacterSpriteSrc(avatar) ?? resolveCharacterSpriteSrc(DEFAULT_CHARACTER_ID);
+  const selectedAvatarSrc =
+    resolveCharacterSpriteSrc(avatar) ?? resolveCharacterSpriteSrc(DEFAULT_CHARACTER_ID);
 
   return (
     <section className="comsol-card avatar-usage-card">
@@ -911,18 +923,13 @@ function RecentSessionsCard({ recentSessions }: { recentSessions: ProfileRecentS
 
 function AchievementsCard({
   achievements,
-  onViewAll,
 }: {
   achievements: ProfileAchievement[];
-  onViewAll: () => void;
 }) {
   return (
     <section className="comsol-card achievements-card">
       <div className="card-header-row">
         <CardTitle icon={IMG.trophy} title="Achievements" />
-        <button type="button" className="link-button" onClick={onViewAll}>
-          View All
-        </button>
       </div>
 
       <div className="achievement-grid">

@@ -339,7 +339,8 @@ export const updateCurrentUser = async (
             profile.privacy.nationalityVisible ??
             req.user.profile.privacy?.nationalityVisible ??
             true,
-          majorVisible: profile.privacy.majorVisible ?? req.user.profile.privacy?.majorVisible ?? true,
+          majorVisible:
+            profile.privacy.majorVisible ?? req.user.profile.privacy?.majorVisible ?? true,
         };
       }
     }
