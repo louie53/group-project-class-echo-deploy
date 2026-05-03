@@ -6,13 +6,12 @@ import {
   fetchCurrentUser,
   getStoredToken,
   loginWithGoogleCredential,
-  patchCurrentUser,
   startEmailAuth as startEmailAuthRequest,
   setStoredToken,
   verifyEmailAuth as verifyEmailAuthRequest,
 } from '../services/authService';
 import { logger } from '../utils/logger';
-import type { User, UserProfile } from '../types';
+import type { User } from '../types';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -57,23 +56,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(authPayload.user);
   };
 
-  const updateProfile = async (payload: { avatar?: string; profile?: Partial<UserProfile> }) => {
-    // Server response is the source of truth; replace local user snapshot after patch.
-    const updatedUser = await patchCurrentUser(payload);
-    setUser(updatedUser);
-  };
-
-  const updateProfileAvatar = async (avatar: string) => {
-    await updateProfile({ avatar });
-  };
-
-  const applyUser = (nextUser: User) => {
-    setUser(nextUser);
-  };
-
   const logout = () => {
     clearStoredToken();
     setUser(null);
+  };
+
+  const applyUser = (next: User) => {
+    setUser(next);
   };
 
   return (
@@ -85,10 +74,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         startEmailAuth,
         verifyEmailAuth,
         loginWithGoogle,
-        updateProfile,
-        updateProfileAvatar,
-        applyUser,
         logout,
+        applyUser,
       }}
     >
       {children}

@@ -22,7 +22,7 @@ export interface ClassroomApi {
   roomType: string;
   capacity: number;
   isAvailable: boolean;
-  building?: BuildingApi;
+  building?: BuildingApi; // Populated field for global search
 }
 
 // Merged type used for rendering: API data + UI overlay

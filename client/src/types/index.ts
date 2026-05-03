@@ -3,4 +3,4 @@ export * from './auth';
 export * from './api';
 export * from './building';
 export * from './focusRoom';
-export * from './profile';
+export * from './chatMessage';
