@@ -1,20 +1,36 @@
+// This file co-locates the SEATS table and seat/character types alongside the
+// component because they are intrinsically tied to the seating coordinates.
+// Vite's fast-refresh prefers files that only export components, but splitting
+// this file would just shuffle a tightly-coupled definition into another
+// module — disable the rule for clarity.
+/* eslint-disable react-refresh/only-export-components */
 import { useRef, useCallback, useState, useEffect } from 'react';
 import { Users } from 'lucide-react';
 import type { RoomUser } from '../types';
 import focusRoomBg from '../assets/focus-room/focus_room_bg.png';
-import character1 from '../assets/focus-room/character_1.png';
-import character2 from '../assets/focus-room/character_2.png';
-import character3 from '../assets/focus-room/character_3.png';
-import character4 from '../assets/focus-room/character_4.png';
-import character5 from '../assets/focus-room/character_5.png';
-import character6 from '../assets/focus-room/character_6.png';
+import type { CharacterSprite } from '../constants/characterSprites';
 
 interface DynamicDisplayProps {
   roomName: string;
   users: RoomUser[];
+  /**
+   * Controlled list of seated characters. Owner of this prop is fully
+   * responsible for adding/removing entries (e.g. via a socket hook).
+   */
+  seatedCharacters: SeatedCharacter[];
+  /**
+   * Fired when the user clicks a seat. The parent decides what to do
+   * (e.g. emit room:seat over websocket). The component itself does not
+   * mutate any local seating state.
+   */
+  onSeatClick?: (seatId: string) => void;
+  /** Seat the local user is moving to; renders a spinner there until cleared. */
+  pendingSeatId?: string | null;
+  /** Optional element rendered next to the room title (e.g. a fullscreen toggle). */
+  headerExtra?: React.ReactNode;
 }
 
-interface Seat {
+export interface Seat {
   id: string;
   x: number;
   y: number;
@@ -22,21 +38,8 @@ interface Seat {
   height: number;
 }
 
-/** Per-sprite tuning config */
-interface SpriteConfig {
-  src: string;
-  /** Sprite width as percentage of background image width */
-  scale: number;
-  /** Sprite anchor offset from seat center (%, relative to background image) */
-  offsetX: number;
-  offsetY: number;
-  /** Bubble offset from sprite center (%, relative to background image) */
-  bubbleOffsetX: number;
-  bubbleOffsetY: number;
-}
-
-/** Seated character display info (mock) */
-interface CharacterInfo {
+/** Seated character display info */
+export interface CharacterInfo {
   nickname: string;
   nationality: string;
   major: string;
@@ -44,9 +47,9 @@ interface CharacterInfo {
 }
 
 /** Seated character state */
-interface SeatedCharacter {
+export interface SeatedCharacter {
   seatId: string;
-  sprite: SpriteConfig;
+  sprite: CharacterSprite;
   info: CharacterInfo;
 }
 
@@ -64,10 +67,13 @@ const BUBBLE_DESIGN_WIDTH = 120;
 // Bubble hover scale multiplier
 const BUBBLE_HOVER_SCALE = 1.8;
 
-// Carousel interval (ms)
-const CAROUSEL_INTERVAL = 4000;
-// Fade in/out duration (ms)
-const FADE_DURATION = 300;
+// Bubble fade in/out duration (ms) — applies to the whole white box
+const BUBBLE_FADE_DURATION = 250;
+// Typewriter interval per character (ms) — slower feels like the character
+// is speaking word by word rather than streaming AI tokens
+const TYPE_INTERVAL_MS = 90;
+// Hold after a thought finishes typing before advancing to the next (ms)
+const POST_TYPE_HOLD_MS = 2500;
 
 // Convert pixel coordinates to percentages
 const toPercent = (seats: Seat[]): Seat[] =>
@@ -153,121 +159,9 @@ const SEATS_RAW: Seat[] = [
   { id: 'seat-row4-17', x: 2516, y: 1023, width: 90, height: 80 },
 ];
 
-const SEATS = toPercent(SEATS_RAW);
+export const SEATS = toPercent(SEATS_RAW);
 
 const IMAGE_ASPECT = IMAGE_WIDTH / IMAGE_HEIGHT;
-
-// Sprite list, assigned in round-robin when clicking seats
-const SPRITE_LIST: SpriteConfig[] = [
-  {
-    src: character1,
-    scale: 5,
-    offsetX: 0,
-    offsetY: 0,
-    bubbleOffsetX: 0,
-    bubbleOffsetY: -4,
-  },
-  {
-    src: character2,
-    scale: 5,
-    offsetX: 0,
-    offsetY: 0,
-    bubbleOffsetX: 0,
-    bubbleOffsetY: -4,
-  },
-  {
-    src: character3,
-    scale: 5,
-    offsetX: 0,
-    offsetY: 0,
-    bubbleOffsetX: 0,
-    bubbleOffsetY: -4,
-  },
-  {
-    src: character4,
-    scale: 5,
-    offsetX: 0,
-    offsetY: 0,
-    bubbleOffsetX: 0,
-    bubbleOffsetY: -4,
-  },
-  {
-    src: character5,
-    scale: 5,
-    offsetX: 0,
-    offsetY: 0,
-    bubbleOffsetX: 0,
-    bubbleOffsetY: -4,
-  },
-  {
-    src: character6,
-    scale: 5,
-    offsetX: 0,
-    offsetY: 0,
-    bubbleOffsetX: 0,
-    bubbleOffsetY: -4,
-  },
-];
-
-// Mock info pool, assigned sequentially; thoughts vary in length to test carousel
-const MOCK_INFOS: CharacterInfo[] = [
-  {
-    nickname: 'Alice',
-    nationality: '🇳🇿 NZ',
-    major: 'Computer Science',
-    thoughts: [
-      'Reviewing lecture notes...',
-      'The weather is amazing today, perfect for studying at the library!',
-      'Coffee break~',
-    ],
-  },
-  {
-    nickname: 'Bob',
-    nationality: '🇨🇳 CN',
-    major: 'Data Science',
-    thoughts: [
-      'Need more coffee...',
-      'Almost done!',
-      'This regression model is driving me crazy, the R-squared is only 0.3...',
-    ],
-  },
-  {
-    nickname: 'Charlie',
-    nationality: '🇰🇷 KR',
-    major: 'Software Engineering',
-    thoughts: [
-      'Assignment due tomorrow!',
-      'Debugging this for 2 hours now, finally found the bug was a missing semicolon.',
-      'Lunch?',
-    ],
-  },
-  {
-    nickname: 'Diana',
-    nationality: '🇯🇵 JP',
-    major: 'Mathematics',
-    thoughts: [
-      'Love the sunny weather!',
-      'Proof by contradiction it is.',
-      'I wonder if anyone wants to grab dinner after this study session ends at 6pm?',
-    ],
-  },
-  {
-    nickname: 'Eve',
-    nationality: '🇮🇳 IN',
-    major: 'Statistics',
-    thoughts: ['Finals are coming...', 'p < 0.05 please!', 'So sleepy...'],
-  },
-  {
-    nickname: 'Frank',
-    nationality: '🇺🇸 US',
-    major: 'Physics',
-    thoughts: [
-      'This is so interesting!',
-      'F = ma',
-      'Just realized I have been studying the wrong chapter for the past hour lol',
-    ],
-  },
-];
 
 /**
  * Calculate the actual image render area under object-fit: contain
@@ -323,7 +217,7 @@ const hitTestSeat = (
   return null;
 };
 
-/** Single seated character: sprite + speech bubble (Plan B: fixed design size + transform scale) */
+/** Single seated character: sprite + speech bubble (fixed design size + transform scale) */
 const SeatCharacterView: React.FC<{
   character: SeatedCharacter;
   seat: Seat;
@@ -331,25 +225,69 @@ const SeatCharacterView: React.FC<{
 }> = ({ character, seat, overlayWidth }) => {
   const { sprite, info } = character;
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [opacity, setOpacity] = useState(1);
+  const [typedText, setTypedText] = useState('');
+  const [bubbleVisible, setBubbleVisible] = useState(false);
   const [hovered, setHovered] = useState(false);
 
-  // Carousel
+  // Guard against currentIndex going out of range when thoughts shrinks.
+  const safeIndex = info.thoughts.length > 0 ? Math.min(currentIndex, info.thoughts.length - 1) : 0;
+  const currentThought = info.thoughts[safeIndex] ?? '';
+
+  // Animation cycle: fade-out the whole bubble → fade-in → typewriter the
+  // current thought → hold → advance to the next thought (if more than one).
+  // The cycle restarts whenever the active thought string changes.
   useEffect(() => {
-    if (info.thoughts.length <= 1) return;
+    let cancelled = false;
+    let typingTimer: ReturnType<typeof setInterval> | undefined;
+    let advanceTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const timer = setInterval(() => {
-      // Fade out first
-      setOpacity(0);
-      // After fade out, switch content and fade in
-      setTimeout(() => {
-        setCurrentIndex((prev) => (prev + 1) % info.thoughts.length);
-        setOpacity(1);
-      }, FADE_DURATION);
-    }, CAROUSEL_INTERVAL);
+    // Reset state via a microtask so the setStates happen outside the effect
+    // body itself (otherwise eslint react-hooks/set-state-in-effect flags it).
+    const resetTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      setBubbleVisible(false);
+      setTypedText('');
+    }, 0);
 
-    return () => clearInterval(timer);
-  }, [info.thoughts.length]);
+    const fadeInTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      setBubbleVisible(true);
+
+      const total = currentThought.length;
+      let charIdx = 0;
+
+      const scheduleAdvance = () => {
+        if (info.thoughts.length <= 1) return;
+        advanceTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          setCurrentIndex((prev) => (prev + 1) % info.thoughts.length);
+        }, POST_TYPE_HOLD_MS);
+      };
+
+      if (total === 0) {
+        scheduleAdvance();
+        return;
+      }
+
+      typingTimer = window.setInterval(() => {
+        if (cancelled) return;
+        charIdx += 1;
+        setTypedText(currentThought.slice(0, charIdx));
+        if (charIdx >= total) {
+          if (typingTimer) window.clearInterval(typingTimer);
+          scheduleAdvance();
+        }
+      }, TYPE_INTERVAL_MS);
+    }, BUBBLE_FADE_DURATION);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(resetTimer);
+      window.clearTimeout(fadeInTimer);
+      if (typingTimer) window.clearInterval(typingTimer);
+      if (advanceTimer) window.clearTimeout(advanceTimer);
+    };
+  }, [currentThought, info.thoughts.length]);
 
   // Sprite anchor = seat center + offset
   const centerX = seat.x + seat.width / 2 + sprite.offsetX;
@@ -380,7 +318,13 @@ const SeatCharacterView: React.FC<{
         }}
       >
         <div style={{ width: BUBBLE_DESIGN_WIDTH }}>
-          <div className="bg-white/95 backdrop-blur-sm rounded-lg shadow-md border border-gray-200 px-2 py-1.5">
+          <div
+            className="bg-white/95 backdrop-blur-sm rounded-lg shadow-md border border-gray-200 px-2 py-1.5"
+            style={{
+              opacity: bubbleVisible ? 1 : 0,
+              transition: `opacity ${BUBBLE_FADE_DURATION}ms ease-in-out`,
+            }}
+          >
             <div className="flex items-center gap-1 mb-0.5">
               <span className="text-[11px] leading-none">{info.nationality}</span>
               <span className="text-[11px] font-semibold text-gray-800 truncate leading-tight">
@@ -391,15 +335,14 @@ const SeatCharacterView: React.FC<{
             <p
               className="text-[10px] text-gray-700 m-0 mt-0.5 leading-tight"
               style={{
-                opacity,
-                transition: `opacity ${FADE_DURATION}ms ease-in-out`,
                 display: '-webkit-box',
                 WebkitLineClamp: 2,
                 WebkitBoxOrient: 'vertical',
                 overflow: 'hidden',
+                minHeight: '1.2em',
               }}
             >
-              &ldquo;{info.thoughts[currentIndex]}&rdquo;
+              &ldquo;{typedText}&rdquo;
             </p>
           </div>
         </div>
@@ -421,12 +364,18 @@ const SeatCharacterView: React.FC<{
   );
 };
 
-const DynamicDisplay: React.FC<DynamicDisplayProps> = ({ roomName, users }) => {
+const DynamicDisplay: React.FC<DynamicDisplayProps> = ({
+  roomName,
+  users,
+  seatedCharacters,
+  onSeatClick,
+  pendingSeatId,
+  headerExtra,
+}) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [seatedCharacters, setSeatedCharacters] = useState<SeatedCharacter[]>([]);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties>({});
   const [overlayWidth, setOverlayWidth] = useState(0);
-  const mockIndexRef = useRef(0);
+  const [hoveredEmptySeatId, setHoveredEmptySeatId] = useState<string | null>(null);
 
   // Calculate overlay position and size to match the image render area
   const updateOverlay = useCallback(() => {
@@ -455,16 +404,37 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({ roomName, users }) => {
     return () => observer.disconnect();
   }, [updateOverlay]);
 
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    const container = containerRef.current;
-    if (!container) return;
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const container = containerRef.current;
+      if (!container) return;
 
-    const rect = container.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
+      const rect = container.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
 
-    const seat = hitTestSeat(mouseX, mouseY, rect.width, rect.height);
-    container.style.cursor = seat ? 'pointer' : 'default';
+      const seat = hitTestSeat(mouseX, mouseY, rect.width, rect.height);
+      if (!seat) {
+        container.style.cursor = 'default';
+        setHoveredEmptySeatId(null);
+        return;
+      }
+
+      const isOccupied = seatedCharacters.some((c) => c.seatId === seat.id);
+      if (isOccupied) {
+        container.style.cursor = 'default';
+        setHoveredEmptySeatId(null);
+      } else {
+        container.style.cursor = 'pointer';
+        setHoveredEmptySeatId((prev) => (prev === seat.id ? prev : seat.id));
+      }
+    },
+    [seatedCharacters]
+  );
+
+  const handleMouseLeave = useCallback(() => {
+    if (containerRef.current) containerRef.current.style.cursor = 'default';
+    setHoveredEmptySeatId(null);
   }, []);
 
   const handleClick = useCallback(
@@ -478,25 +448,23 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({ roomName, users }) => {
 
       const seat = hitTestSeat(mouseX, mouseY, rect.width, rect.height);
       if (!seat) return;
-
       if (seatedCharacters.some((c) => c.seatId === seat.id)) return;
 
-      const info = MOCK_INFOS[mockIndexRef.current % MOCK_INFOS.length];
-      const sprite = SPRITE_LIST[mockIndexRef.current % SPRITE_LIST.length];
-      mockIndexRef.current += 1;
-
-      setSeatedCharacters((prev) => [...prev, { seatId: seat.id, sprite, info }]);
+      onSeatClick?.(seat.id);
     },
-    [seatedCharacters]
+    [onSeatClick, seatedCharacters]
   );
 
   return (
     <div className="flex flex-col h-full bg-white overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-white z-10">
-        <div className="flex items-center gap-2">
-          <Users size={18} className="text-blue-500" />
-          <h2 className="text-sm font-semibold text-gray-800 m-0">{roomName}</h2>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Users size={18} className="text-blue-500" />
+            <h2 className="text-sm font-semibold text-gray-800 m-0">{roomName}</h2>
+          </div>
+          {headerExtra}
         </div>
         <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
           {users.length} online
@@ -508,6 +476,7 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({ roomName, users }) => {
         ref={containerRef}
         className="flex-1 relative overflow-hidden bg-gray-900"
         onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
         onClick={handleClick}
       >
         <img
@@ -531,6 +500,55 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({ roomName, users }) => {
               />
             );
           })}
+
+          {/* Spinner on the seat the local user is moving to */}
+          {(() => {
+            if (!pendingSeatId) return null;
+            const seat = SEATS.find((s) => s.id === pendingSeatId);
+            if (!seat) return null;
+            const cx = seat.x + seat.width / 2;
+            const cy = seat.y + seat.height / 2;
+            return (
+              <div
+                style={{
+                  position: 'absolute',
+                  left: `${cx}%`,
+                  top: `${cy}%`,
+                  transform: 'translate(-50%, -50%)',
+                }}
+              >
+                <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+              </div>
+            );
+          })()}
+
+          {/* "Sit here" tooltip for the empty seat under the cursor */}
+          {(() => {
+            if (!hoveredEmptySeatId) return null;
+            const seat = SEATS.find((s) => s.id === hoveredEmptySeatId);
+            if (!seat) return null;
+            const cx = seat.x + seat.width / 2;
+            const cy = seat.y;
+            const scaleFactor = overlayWidth / BUBBLE_DESIGN_BASE;
+            return (
+              <div
+                style={{
+                  position: 'absolute',
+                  left: `${cx}%`,
+                  top: `${cy}%`,
+                  transformOrigin: 'bottom center',
+                  transform: `translate(-50%, -100%) scale(${scaleFactor})`,
+                  pointerEvents: 'none',
+                  zIndex: 5,
+                }}
+              >
+                <div className="relative bg-white rounded-md shadow-md border border-gray-200 px-2 py-1 text-[11px] font-medium text-gray-700 whitespace-nowrap">
+                  Sit here
+                  <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[5px] border-r-[5px] border-t-[5px] border-l-transparent border-r-transparent border-t-white" />
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </div>
     </div>

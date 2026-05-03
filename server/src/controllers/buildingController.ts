@@ -68,6 +68,7 @@ export const searchGlobalClassrooms = async (
       return;
     }
 
+    // Escape regex characters to prevent ReDoS
     const escapedQuery = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const searchRegex = new RegExp(escapedQuery, 'i');
 
@@ -76,7 +77,7 @@ export const searchGlobalClassrooms = async (
       $or: [{ roomNumber: searchRegex }, { name: searchRegex }],
     })
       .populate('building', 'name code x y w h color')
-      .limit(20)
+      .limit(20) // Limit results for performance
       .sort({ roomNumber: 1 });
 
     res.status(200).json({ success: true, count: classrooms.length, data: classrooms });
