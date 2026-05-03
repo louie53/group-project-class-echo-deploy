@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
 
-import MockupFocusTimer from '../components/MockupFocusTimer';
+import FocusTimer from '../components/FocusTimer';
 import DynamicDisplay, { type SeatedCharacter } from '../components/DynamicDisplay';
 import RealtimeChat from '../components/RealtimeChat';
 import { DEFAULT_CHARACTER_ID, findCharacterSprite } from '../constants/characterSprites';
@@ -18,8 +18,8 @@ interface FocusRoomLocationState {
   building?: Building;
 }
 
-const LEFT_DEFAULT = 280;
-const LEFT_MIN = 220;
+const LEFT_DEFAULT = 300;
+const LEFT_MIN = 300;
 const LEFT_MAX = 500;
 const RIGHT_DEFAULT = 300;
 const RIGHT_MIN = 240;
@@ -28,11 +28,13 @@ const COLLAPSED_STRIP = 24;
 
 const clamp = (value: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, value));
 
-const buildThoughts = (status: FocusRoomMemberStatus | undefined): string[] => {
-  const status_ = status ?? { goal: '', thoughts: [] };
-  const collected = [status_.goal, ...status_.thoughts]
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
+const buildThoughts = (status: FocusRoomMemberStatus | undefined | null): string[] => {
+  const goal = status?.goal ?? '';
+  // Server may send thoughts as null if the member hasn't started a session yet.
+  const thoughts = Array.isArray(status?.thoughts) ? status!.thoughts : [];
+  const collected = [goal, ...thoughts]
+    .map((s) => (typeof s === 'string' ? s.trim() : ''))
+    .filter(Boolean);
   return collected.length > 0 ? collected : ['Studying...'];
 };
 
@@ -214,7 +216,7 @@ const FocusRoomPage = () => {
             visibility: leftCollapsed ? 'hidden' : 'visible',
           }}
         >
-          <MockupFocusTimer onStart={handleSessionStart} />
+          <FocusTimer onStart={handleSessionStart} />
         </div>
       </div>
 
