@@ -74,19 +74,23 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
       return;
     }
     intervalRef.current = setInterval(() => {
-      setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
+      // Track whether the counter hit zero inside the updater (synchronously),
+      // then stop the interval and flip isRunning in the same callback tick —
+      // this avoids calling setState directly in the effect body.
+      let hitZero = false;
+      setTimeLeft((prev) => {
+        if (prev <= 1) { hitZero = true; return 0; }
+        return prev - 1;
+      });
+      if (hitZero) {
+        clearInterval(intervalRef.current!);
+        setIsRunning(false);
+      }
     }, 1000);
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
   }, [isRunning]);
-
-  useEffect(() => {
-    if (timeLeft === 0 && isRunning) {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      setIsRunning(false);
-    }
-  }, [timeLeft, isRunning]);
 
   // ── Broadcast helpers ────────────────────────────────────────
   /** Immediate emit — used for Display toggles and Start button. */

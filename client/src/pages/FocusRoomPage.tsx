@@ -18,8 +18,6 @@ interface FocusRoomLocationState {
   building?: Building;
 }
 
-const CURRENT_USER_ID = 'self';
-
 const LEFT_DEFAULT = 300;
 const LEFT_MIN = 300;
 const LEFT_MAX = 500;
