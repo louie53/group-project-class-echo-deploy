@@ -18,6 +18,28 @@ const ProviderSchema = new Schema(
   { _id: false }
 );
 
+const ProfilePrivacySchema = new Schema(
+  {
+    nicknameVisible: { type: Boolean, default: true },
+    nationalityVisible: { type: Boolean, default: true },
+    majorVisible: { type: Boolean, default: true },
+  },
+  { _id: false }
+);
+
+const UserProfileSchema = new Schema(
+  {
+    // Editable profile metadata used by the /profile page.
+    displayName: { type: String, trim: true },
+    major: { type: String, trim: true },
+    studyYear: { type: String, trim: true },
+    countryCode: { type: String, uppercase: true, trim: true, minlength: 2, maxlength: 2 },
+    classroomAvatar: { type: String, trim: true },
+    privacy: { type: ProfilePrivacySchema, default: () => ({}) },
+  },
+  { _id: false }
+);
+
 const UserSchema: Schema = new Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
@@ -26,6 +48,7 @@ const UserSchema: Schema = new Schema({
   nationality: { type: String, trim: true },
   major: { type: String, trim: true },
   roomAvatarUrl: { type: String, trim: true },
+  profile: { type: UserProfileSchema },
   providers: {
     type: ProviderSchema,
     required: true,

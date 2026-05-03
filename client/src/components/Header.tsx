@@ -40,7 +40,7 @@ const Header: React.FC = () => {
           <span>Stats</span>
         </NavLink>
 
-        <NavLink to="/mockup-profile" className={getNavLinkClass}>
+        <NavLink to="/profile" className={getNavLinkClass}>
           <User size={18} />
           <span>Profile</span>
         </NavLink>

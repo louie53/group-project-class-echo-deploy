@@ -1,4 +1,2 @@
 #!/bin/bash
-# Start frontend (client) only.
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR/client" && npm run dev
+cd client && npm run dev

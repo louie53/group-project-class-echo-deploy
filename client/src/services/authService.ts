@@ -5,6 +5,7 @@ import {
   type ApiResponse,
   type AuthPayload,
   type StartEmailAuthResponse,
+  type UserProfile,
   type User,
 } from '../types';
 import { logger } from '../utils/logger';
@@ -66,6 +67,22 @@ export const fetchCurrentUser = async (): Promise<User> => {
     return response.data;
   } catch (error) {
     logger.error('authService -> fetchCurrentUser', 'Failed to fetch current user', error);
+    throw error;
+  }
+};
+
+export type UpdateCurrentUserPayload = {
+  avatar?: string;
+  profile?: Partial<UserProfile>;
+};
+
+export const patchCurrentUser = async (payload: UpdateCurrentUserPayload): Promise<User> => {
+  try {
+    // Supports partial profile/avatar updates through PATCH semantics.
+    const response = await apiClient.patch<unknown, ApiResponse<User>>('/auth/me', payload);
+    return response.data;
+  } catch (error) {
+    logger.error('authService -> patchCurrentUser', 'Failed to update current user profile', error);
     throw error;
   }
 };

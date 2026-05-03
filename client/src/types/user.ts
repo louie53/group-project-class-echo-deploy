@@ -13,6 +13,21 @@ export interface UserProviders {
   google?: GoogleProvider;
 }
 
+export interface ProfilePrivacySettings {
+  nicknameVisible: boolean;
+  nationalityVisible: boolean;
+  majorVisible: boolean;
+}
+
+export interface UserProfile {
+  displayName?: string;
+  major?: string;
+  studyYear?: string;
+  countryCode?: string;
+  classroomAvatar?: string;
+  privacy?: ProfilePrivacySettings;
+}
+
 export interface User {
   _id: string;
   name: string;
@@ -22,6 +37,7 @@ export interface User {
   nationality?: string;
   major?: string;
   roomAvatarUrl?: string;
+  profile?: UserProfile;
   providers: UserProviders;
   createdAt: string;
   lastLoginAt?: string;
