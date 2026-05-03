@@ -3,6 +3,7 @@ import CampusMap from './components/CampusMap';
 import Header from './components/Header';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
 import UsersExamplePage from './pages/UsersExamplePage';
 import FocusRoomPage from './pages/FocusRoomPage';
@@ -34,31 +35,33 @@ const MapLayout = () => (
 
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/dev-login" element={<DevLoginPage />} />
+    <ErrorBoundary>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/dev-login" element={<DevLoginPage />} />
 
-          <Route element={<ProtectedRoute />}>
-            {/* Home uses MapLayout: Header + full-height map, no padding */}
-            <Route element={<MapLayout />}>
-              <Route path="/" element={<CampusMap />} />
-            </Route>
+            <Route element={<ProtectedRoute />}>
+              {/* Home uses MapLayout: Header + full-height map, no padding */}
+              <Route element={<MapLayout />}>
+                <Route path="/" element={<CampusMap />} />
+              </Route>
 
-            {/* All other pages use the standard Layout */}
-            <Route path="/" element={<Layout />}>
-              <Route path="study-room" element={<Home />} />
-              <Route path="users-example" element={<UsersExamplePage />} />
-              <Route path="focus-room" element={<FocusRoomPage />} />
-              <Route path="focus-room/:classroomId" element={<FocusRoomPage />} />
-              <Route path="profile" element={<ComsolSetupPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              {/* All other pages use the standard Layout */}
+              <Route path="/" element={<Layout />}>
+                <Route path="study-room" element={<Home />} />
+                <Route path="users-example" element={<UsersExamplePage />} />
+                <Route path="focus-room" element={<FocusRoomPage />} />
+                <Route path="focus-room/:classroomId" element={<FocusRoomPage />} />
+                <Route path="profile" element={<ComsolSetupPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Route>
             </Route>
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
 

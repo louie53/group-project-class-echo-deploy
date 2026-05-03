@@ -30,11 +30,13 @@ const COLLAPSED_STRIP = 24;
 
 const clamp = (value: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, value));
 
-const buildThoughts = (status: FocusRoomMemberStatus | undefined): string[] => {
-  const status_ = status ?? { goal: '', thoughts: [] };
-  const collected = [status_.goal, ...status_.thoughts]
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
+const buildThoughts = (status: FocusRoomMemberStatus | undefined | null): string[] => {
+  const goal = status?.goal ?? '';
+  // Server may send thoughts as null if the member hasn't started a session yet.
+  const thoughts = Array.isArray(status?.thoughts) ? status!.thoughts : [];
+  const collected = [goal, ...thoughts]
+    .map((s) => (typeof s === 'string' ? s.trim() : ''))
+    .filter(Boolean);
   return collected.length > 0 ? collected : ['Studying...'];
 };
 

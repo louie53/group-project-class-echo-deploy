@@ -42,10 +42,7 @@ function buildStatus(objs: NoteItem[], notes: NoteItem[]): FocusRoomMemberStatus
   const visibleNotes = notes.filter((n) => n.display && n.text.trim());
   return {
     goal: visibleObjs[0]?.text ?? '',
-    thoughts: [
-      ...visibleObjs.slice(1).map((o) => o.text),
-      ...visibleNotes.map((n) => n.text),
-    ],
+    thoughts: [...visibleObjs.slice(1).map((o) => o.text), ...visibleNotes.map((n) => n.text)],
   };
 }
 
@@ -60,11 +57,15 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
   // ── Note state ───────────────────────────────────────────────
   const [objectives, setObjectives] = useState<NoteItem[]>(EMPTY_ITEMS);
   const [mindNotes, setMindNotes] = useState<NoteItem[]>(EMPTY_ITEMS);
+  // ── Image fallback via React state — avoid direct DOM manipulation ──
+  const [imgFailed, setImgFailed] = useState(false);
 
-  const intervalRef  = useRef<ReturnType<typeof setInterval> | null>(null);
-  const debounceRef  = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const onStartRef   = useRef(onStart);
-  useEffect(() => { onStartRef.current = onStart; }, [onStart]);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onStartRef = useRef(onStart);
+  useEffect(() => {
+    onStartRef.current = onStart;
+  }, [onStart]);
 
   // ── Timer tick ───────────────────────────────────────────────
   useEffect(() => {
@@ -75,7 +76,9 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
     intervalRef.current = setInterval(() => {
       setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
   }, [isRunning]);
 
   useEffect(() => {
@@ -109,26 +112,20 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
   };
 
   const handleObjectiveDisplay = (idx: number) => {
-    const next = objectives.map((o, i) =>
-      i === idx ? { ...o, display: !o.display } : o
-    );
+    const next = objectives.map((o, i) => (i === idx ? { ...o, display: !o.display } : o));
     setObjectives(next);
     broadcastNow(next, mindNotes);
   };
 
   // ── Mind-note handlers ───────────────────────────────────────
   const handleMindNoteText = (idx: number, val: string) => {
-    const next = mindNotes.map((n, i) =>
-      i === idx ? { ...n, text: val.slice(0, MAX_CHARS) } : n
-    );
+    const next = mindNotes.map((n, i) => (i === idx ? { ...n, text: val.slice(0, MAX_CHARS) } : n));
     setMindNotes(next);
     if (next[idx].display) broadcastDebounced(objectives, next);
   };
 
   const handleMindNoteDisplay = (idx: number) => {
-    const next = mindNotes.map((n, i) =>
-      i === idx ? { ...n, display: !n.display } : n
-    );
+    const next = mindNotes.map((n, i) => (i === idx ? { ...n, display: !n.display } : n));
     setMindNotes(next);
     broadcastNow(objectives, next);
   };
@@ -174,28 +171,29 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
 
   // ── Render ───────────────────────────────────────────────────
   return (
-    <aside className="sdv-sidebar" style={{ width: '100%', minWidth: 0, maxWidth: 'none', height: '100%', minHeight: 0 }}>
+    <aside
+      className="sdv-sidebar"
+      style={{ width: '100%', minWidth: 0, maxWidth: 'none', height: '100%', minHeight: 0 }}
+    >
       {/* ── Header ── */}
       <div className="sdv-header">
         <div className="sdv-icon-frame">
-          <img
-            src="/tomato.png"
-            alt="tomato"
-            style={{ width: 60, height: 60, objectFit: 'contain', imageRendering: 'pixelated' }}
-            onError={(e) => {
-              e.currentTarget.style.display = 'none';
-              const fb = e.currentTarget.nextSibling as HTMLElement | null;
-              if (fb) fb.style.display = 'block';
-            }}
-          />
-          <span className="icon-fallback" style={{ display: 'none', fontSize: 42 }}>🍅</span>
+          {!imgFailed ? (
+            <img
+              src="/tomato.png"
+              alt="tomato"
+              style={{ width: 60, height: 60, objectFit: 'contain', imageRendering: 'pixelated' }}
+              onError={() => setImgFailed(true)}
+            />
+          ) : (
+            <span style={{ fontSize: 42 }}>🍅</span>
+          )}
         </div>
         <span className="sdv-header-title">Tomato Timer</span>
       </div>
 
       {/* ── Scrollable body ── */}
       <div className="sdv-body">
-
         {/* Timer display — click to edit when paused */}
         <div
           className="sdv-timer-display"
