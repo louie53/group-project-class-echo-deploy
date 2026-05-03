@@ -79,7 +79,10 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
       // this avoids calling setState directly in the effect body.
       let hitZero = false;
       setTimeLeft((prev) => {
-        if (prev <= 1) { hitZero = true; return 0; }
+        if (prev <= 1) {
+          hitZero = true;
+          return 0;
+        }
         return prev - 1;
       });
       if (hitZero) {
