@@ -64,13 +64,14 @@ export const useFocusRoomSocket = (classroomId: string | undefined): UseFocusRoo
     socket.on('connect', () => {
       setIsConnected(true);
       socket.emit('room:join', { classroomId });
+      socket.emit('chat:load'); // Chat history can be loaded immediately on connect since the server queues messages until join is processed.
     });
 
     socket.on('disconnect', () => {
       setIsConnected(false);
     });
 
-    socket.on('connect_error', (err) => {
+    socket.on('connect_error', (err: Error) => {
       logger.error('useFocusRoomSocket', 'Socket connect error', err);
       setLastError({ code: 'invalid_classroom', message: err.message });
     });

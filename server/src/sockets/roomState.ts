@@ -1,3 +1,4 @@
+import { Socket } from 'socket.io';
 import { SEAT_IDS } from './seats';
 
 export interface MemberProfile {
@@ -123,3 +124,16 @@ export const clearUserSocketIfMatches = (userId: string, socketId: string): void
     userSockets.delete(userId);
   }
 };
+
+// Moved from focusRoomSocket.ts to centralize room-related logic for reuse (e.g. chatSocket)
+export const findCurrentClassroom = (socket: Socket): string | null => {
+  for (const room of socket.rooms) {
+    if (room.startsWith('classroom:')) {
+      return room.slice('classroom:'.length);
+    }
+  }
+  return null;
+};
+
+// Moved from focusRoomSocket.ts to keep room naming logic in a shared place
+export const classroomBroadcastName = (classroomId: string): string => `classroom:${classroomId}`;
