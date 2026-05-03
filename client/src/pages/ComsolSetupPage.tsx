@@ -61,8 +61,8 @@ const IMG = {
   lock: '/images/placeholders/lock.png',
   eye: '/images/placeholders/eye.png',
   calendar: '/images/placeholders/calendar.png',
-  barChart: '/images/placeholders/bar-chart.png',
-  moon: '/images/placeholders/moon.png',
+  barChart: '/images/placeholders/bar_chart.png',
+  moon: '/images/placeholders/night_moon.png',
   trophy: '/images/placeholders/trophy.png',
 
   achievementBookworm: '/images/placeholders/achievement-bookworm.png',
