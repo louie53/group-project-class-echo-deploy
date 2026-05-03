@@ -921,11 +921,7 @@ function RecentSessionsCard({ recentSessions }: { recentSessions: ProfileRecentS
   );
 }
 
-function AchievementsCard({
-  achievements,
-}: {
-  achievements: ProfileAchievement[];
-}) {
+function AchievementsCard({ achievements }: { achievements: ProfileAchievement[] }) {
   return (
     <section className="comsol-card achievements-card">
       <div className="card-header-row">
