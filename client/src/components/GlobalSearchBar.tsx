@@ -1,7 +1,11 @@
 import { Loader2, MapPin, PlusCircle } from 'lucide-react';
 import { useEffect, useState, useRef, useCallback } from 'react';
 
-import { searchClassroomsGlobal, fetchBuildings, createClassroom } from '../services/buildingService';
+import {
+  searchClassroomsGlobal,
+  fetchBuildings,
+  createClassroom,
+} from '../services/buildingService';
 import { Search, X } from './icons/PixelIcons';
 import type { BuildingApi, ClassroomApi } from '../types';
 
@@ -67,7 +71,9 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
   useEffect(() => {
     fetchBuildings()
       .then(setBuildings)
-      .catch(() => {/* silently ignore – validation will just never match */});
+      .catch(() => {
+        /* silently ignore – validation will just never match */
+      });
   }, []);
 
   // Focus input when expanded
