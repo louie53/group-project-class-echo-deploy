@@ -38,3 +38,19 @@ export const searchClassroomsGlobal = async (query: string): Promise<ClassroomAp
     throw error;
   }
 };
+
+export const createClassroom = async (
+  buildingId: string,
+  roomNumber: string
+): Promise<ClassroomApi> => {
+  try {
+    const response = await apiClient.post<unknown, ApiResponse<ClassroomApi>>(
+      `/buildings/${buildingId}/classrooms`,
+      { roomNumber }
+    );
+    return response.data;
+  } catch (error) {
+    logger.error('buildingService -> createClassroom', 'Failed to create classroom', error);
+    throw error;
+  }
+};
