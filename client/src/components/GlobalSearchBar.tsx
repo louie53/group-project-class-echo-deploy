@@ -1,21 +1,80 @@
-import { Loader2, MapPin } from 'lucide-react';
-import { useEffect, useState, useRef } from 'react';
+import { Loader2, MapPin, PlusCircle } from 'lucide-react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 
-import { searchClassroomsGlobal } from '../services/buildingService';
+import {
+  searchClassroomsGlobal,
+  fetchBuildings,
+  createClassroom,
+} from '../services/buildingService';
 import { Search, X } from './icons/PixelIcons';
-import type { ClassroomApi } from '../types';
+import type { BuildingApi, ClassroomApi } from '../types';
 
 interface GlobalSearchBarProps {
   onSelectResult: (classroom: ClassroomApi) => void;
 }
+
+/**
+ * Extracts the short prefix from a building name.
+ * e.g. "315 Kate Edger Library" → "315", "OGGB Business School" → "OGGB"
+ */
+const extractBuildingPrefix = (buildingName: string): string =>
+  buildingName.split(' ')[0].toUpperCase();
+
+/**
+ * Valid room-number pattern:
+ *   - Optional 0-2 letter prefix  (e.g. G, B, L)
+ *   - At least 1 digit
+ *   - Optional "-" + more digits  (e.g. L1-01)
+ * Examples that pass:  101, G01, B28, L1-01, 999
+ * Examples that fail:  skajdflksad, abc, xyz123 (>2 letter prefix)
+ */
+const ROOM_NUMBER_REGEX = /^[A-Z]{0,2}\d{1,4}(-\d{1,4})?$/i;
+
+/**
+ * Checks whether the search query looks like a valid room identifier for one
+ * of the known buildings.  A valid query has the form "{prefix}-{roomPart}"
+ * where {prefix} matches the first word of a building name and {roomPart}
+ * passes the room-number format check.
+ *
+ * Returns the matched building + the room-number portion, or null when the
+ * format is not recognised.
+ */
+const parseQueryAsNewRoom = (
+  query: string,
+  buildings: BuildingApi[]
+): { building: BuildingApi; roomPart: string } | null => {
+  const dashIdx = query.indexOf('-');
+  if (dashIdx <= 0) return null;
+
+  const prefix = query.slice(0, dashIdx).toUpperCase();
+  const roomPart = query.slice(dashIdx + 1).trim();
+  if (!roomPart) return null;
+
+  // Reject non-sensical room numbers like "skajdflksad"
+  if (!ROOM_NUMBER_REGEX.test(roomPart)) return null;
+
+  const matched = buildings.find((b) => extractBuildingPrefix(b.name) === prefix);
+  return matched ? { building: matched, roomPart } : null;
+};
 
 export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<ClassroomApi[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [buildings, setBuildings] = useState<BuildingApi[]>([]);
+  const [isCreating, setIsCreating] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Fetch buildings once on mount for prefix validation
+  useEffect(() => {
+    fetchBuildings()
+      .then(setBuildings)
+      .catch(() => {
+        /* silently ignore – validation will just never match */
+      });
+  }, []);
 
   // Focus input when expanded
   useEffect(() => {
@@ -74,6 +133,31 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
     setQuery('');
     if (inputRef.current) inputRef.current.focus();
   };
+
+  const handleCreate = useCallback(
+    async (building: BuildingApi, roomPart: string) => {
+      setIsCreating(true);
+      try {
+        const newClassroom = await createClassroom(building._id, roomPart);
+        // Attach building info (the API already populates it, but ensure it's set)
+        const enriched: ClassroomApi = { ...newClassroom, building };
+        onSelectResult(enriched);
+        setQuery('');
+        setIsExpanded(false);
+      } catch {
+        // Errors are logged by the service; show nothing extra here
+      } finally {
+        setIsCreating(false);
+      }
+    },
+    [onSelectResult]
+  );
+
+  // Derive whether the current query matches a valid building pattern
+  const parsedNewRoom =
+    !isLoading && results.length === 0 && query.trim()
+      ? parseQueryAsNewRoom(query.trim(), buildings)
+      : null;
 
   return (
     <div
@@ -166,9 +250,63 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
                 </li>
               ))}
             </ul>
+          ) : parsedNewRoom ? (
+            /* ── Valid building prefix detected: offer to create the room ── */
+            <div className="p-4">
+              <p className="text-sm text-[var(--ink-light)] text-center mb-3">
+                No classroom found matching &ldquo;{query}&rdquo;
+              </p>
+              <button
+                id="create-and-join-btn"
+                disabled={isCreating}
+                onClick={() => handleCreate(parsedNewRoom.building, parsedNewRoom.roomPart)}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3
+                           bg-[var(--gold-mid)] hover:bg-[var(--gold-lo)]
+                           text-white font-semibold text-sm rounded-md
+                           border-2 border-[var(--shadow)] shadow-[2px_2px_0_0_var(--shadow)]
+                           active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0_0_var(--shadow)]
+                           transition-[transform,box-shadow,background-color] duration-75
+                           disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isCreating ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <PlusCircle size={16} />
+                )}
+                {isCreating
+                  ? 'Creating room...'
+                  : `Create & join ${parsedNewRoom.building.name.split(' ')[0]}-${parsedNewRoom.roomPart.toUpperCase()}`}
+              </button>
+              <p className="text-[11px] text-[var(--ink-light)] text-center mt-2 opacity-70">
+                in {parsedNewRoom.building.name}
+              </p>
+            </div>
           ) : (
-            <div className="p-6 text-center text-[var(--ink-light)] text-sm">
-              No rooms found matching "{query}"
+            /* ── No match at all: unrecognised building prefix or invalid format ── */
+            <div className="p-4 text-center text-[var(--ink-light)] text-sm">
+              <p className="mb-3">No rooms found matching &ldquo;{query}&rdquo;</p>
+              {buildings.length > 0 && (
+                <div className="text-left bg-[var(--bg)] border border-[var(--border)] rounded-md p-3">
+                  <p className="text-[11px] font-bold text-[var(--ink-light)] uppercase tracking-wide mb-2">
+                    To create a new room, use a valid prefix:
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {buildings.map((b) => (
+                      <button
+                        key={b._id}
+                        onClick={() => setQuery(`${extractBuildingPrefix(b.name)}-`)}
+                        className="text-[11px] font-mono px-2 py-1 rounded
+                                   bg-[var(--bg-panel)] border border-[var(--border)]
+                                   text-[var(--ink)] hover:border-[var(--gold-mid)]
+                                   hover:text-[var(--gold-mid)] transition-colors cursor-pointer"
+                        title={b.name}
+                      >
+                        {extractBuildingPrefix(b.name)}-
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
