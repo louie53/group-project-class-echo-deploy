@@ -29,7 +29,10 @@ export interface UseFocusRoomSocketResult {
   socket: Socket | null;
 }
 
-export const useFocusRoomSocket = (classroomId: string | undefined): UseFocusRoomSocketResult => {
+export const useFocusRoomSocket = (
+  classroomId: string | undefined,
+  preferredSeatId?: string
+): UseFocusRoomSocketResult => {
   const [isConnected, setIsConnected] = useState(false);
   const [members, setMembers] = useState<FocusRoomMember[]>([]);
   const [pendingSeatId, setPendingSeatId] = useState<string | null>(null);
@@ -38,6 +41,13 @@ export const useFocusRoomSocket = (classroomId: string | undefined): UseFocusRoo
   const [socket, setSocket] = useState<Socket | null>(null);
 
   const pendingSeatIdRef = useRef<string | null>(null);
+  // Held in a ref so updates to preferredSeatId (e.g. user changes seat after
+  // joining) do not tear down and reconnect the socket; only consulted at the
+  // moment of room:join.
+  const preferredSeatIdRef = useRef<string | undefined>(preferredSeatId);
+  useEffect(() => {
+    preferredSeatIdRef.current = preferredSeatId;
+  }, [preferredSeatId]);
 
   useEffect(() => {
     if (!classroomId) return undefined;
@@ -63,7 +73,10 @@ export const useFocusRoomSocket = (classroomId: string | undefined): UseFocusRoo
 
     socket.on('connect', () => {
       setIsConnected(true);
-      socket.emit('room:join', { classroomId });
+      socket.emit('room:join', {
+        classroomId,
+        preferredSeatId: preferredSeatIdRef.current,
+      });
       socket.emit('chat:load'); // Chat history can be loaded immediately on connect since the server queues messages until join is processed.
     });
 

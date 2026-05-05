@@ -126,7 +126,9 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 14px 12px 10px;
+  /* Top padding matches RealtimeChat's pt-7 so left/right panel content
+     starts on the same horizontal line. */
+  padding: 28px 12px 10px;
   overflow-y: auto;
 }
 .sdv-body::-webkit-scrollbar {
@@ -553,16 +555,51 @@
   margin-top: 5px;
   cursor: pointer;
   font-family: 'Press Start 2P', monospace;
-  font-size: 7px;
+  font-size: 10px;
   color: var(--ink-light);
   user-select: none;
 }
 .sdv-display-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
   width: 14px;
   height: 14px;
+  border: 2px solid #a07838;
+  border-radius: 2px;
+  background: #fff8e8;
   cursor: pointer;
-  accent-color: var(--green-dark);
   flex-shrink: 0;
+  position: relative;
+  margin: 0;
+  box-shadow:
+    inset 1px 1px 0 #fff,
+    inset -1px -1px 0 #c8a050;
+  image-rendering: pixelated;
+  transition:
+    background 0.08s,
+    border-color 0.08s;
+}
+.sdv-display-checkbox:hover {
+  background: #eafbe8;
+  border-color: #2e7d32;
+}
+.sdv-display-checkbox:checked {
+  background: #c8f0c0;
+  border-color: #2e7d32;
+}
+.sdv-display-checkbox:checked::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  width: 4px;
+  height: 2px;
+  background: #2e7d32;
+  box-shadow:
+    2px 2px 0 #2e7d32,
+    4px 0 0 #2e7d32,
+    4px -2px 0 #2e7d32,
+    6px -4px 0 #2e7d32;
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -586,7 +623,7 @@
 
 .sdv-mind-input {
   font-family: 'Press Start 2P', monospace;
-  font-size: 7px;
+  font-size: 11px;
   background: var(--parchment);
   border: 2px solid #a07838;
   border-radius: 2px;
@@ -595,7 +632,7 @@
   outline: none;
   width: 100%;
   resize: none;
-  line-height: 1.7;
+  line-height: 1.6;
   box-shadow:
     inset 1px 1px 0 #fff8e0,
     inset -1px -1px 0 #c8a050;

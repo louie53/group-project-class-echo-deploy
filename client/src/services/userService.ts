@@ -1,6 +1,7 @@
 import apiClient from './apiClient';
 
 import { type User, type ApiResponse } from '../types';
+import type { RoomUserProfile } from '../types/focusRoomSocket';
 import { logger } from '../utils/logger';
 
 // Observe how clean this file is now because the interceptor handles the errors
@@ -35,6 +36,22 @@ export const deleteUser = async (id: string): Promise<void> => {
     await apiClient.delete(`/users/${id}`);
   } catch (error) {
     logger.error('userService -> deleteUser', 'Failed to delete user', error);
+    throw error;
+  }
+};
+
+// Batch-fetch the room-rendering view for a set of user ids. Returns whatever
+// the server resolves; ids that don't match a user are simply absent. Empty
+// input short-circuits without a network call.
+export const fetchUsersByIds = async (ids: string[]): Promise<RoomUserProfile[]> => {
+  if (ids.length === 0) return [];
+  try {
+    const response = await apiClient.get<unknown, ApiResponse<RoomUserProfile[]>>('/users/by-ids', {
+      params: { ids: ids.join(',') },
+    });
+    return response.data;
+  } catch (error) {
+    logger.error('userService -> fetchUsersByIds', 'Failed to fetch users by ids', error);
     throw error;
   }
 };

@@ -36,15 +36,15 @@ type EditableProfile = {
 };
 
 const HEADER_AVATAR_FALLBACK =
-  'https://api.dicebear.com/7.x/avataaars/svg?seed=ClassEcho&backgroundColor=d1d5db';
+  'https://api.dicebear.com/7.x/pixel-art/svg?seed=ClassEcho&backgroundColor=faf3e2';
 
 const PREDEFINED_PROFILE_AVATARS = [
   HEADER_AVATAR_FALLBACK,
-  'https://api.dicebear.com/7.x/avataaars/svg?seed=MinaPark&backgroundColor=d1d5db',
-  'https://api.dicebear.com/7.x/avataaars/svg?seed=FocusLearner&backgroundColor=d1d5db',
-  'https://api.dicebear.com/7.x/avataaars/svg?seed=ClassroomHero&backgroundColor=d1d5db',
-  'https://api.dicebear.com/7.x/avataaars/svg?seed=NightScholar&backgroundColor=d1d5db',
-  'https://api.dicebear.com/7.x/avataaars/svg?seed=EarlyBird&backgroundColor=d1d5db',
+  'https://api.dicebear.com/7.x/pixel-art/svg?seed=MinaPark&backgroundColor=faf3e2',
+  'https://api.dicebear.com/7.x/pixel-art/svg?seed=FocusLearner&backgroundColor=faf3e2',
+  'https://api.dicebear.com/7.x/pixel-art/svg?seed=ClassroomHero&backgroundColor=faf3e2',
+  'https://api.dicebear.com/7.x/pixel-art/svg?seed=NightScholar&backgroundColor=faf3e2',
+  'https://api.dicebear.com/7.x/pixel-art/svg?seed=EarlyBird&backgroundColor=faf3e2',
 ];
 
 const IMG = {

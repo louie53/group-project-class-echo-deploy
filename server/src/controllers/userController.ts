@@ -43,6 +43,76 @@ export const createUser = async (
   }
 };
 
+// Default classroom character used when neither profile.classroomAvatar nor
+// the legacy roomAvatarUrl is set. Must match
+// client/src/constants/characterSprites.ts DEFAULT_CHARACTER_ID.
+const DEFAULT_ROOM_AVATAR_ID = 'character_1';
+
+// Public room-rendering view of a user. Mirrors the fields the focus room
+// previously cached on Member.profile, computed from the latest DB record so
+// callers always see fresh data.
+interface RoomUserView {
+  _id: string;
+  name: string;
+  avatar: string;
+  nationality: string;
+  major: string;
+  roomAvatarUrl: string;
+}
+
+// @desc    Get a batch of users by ids, projected to the fields needed for
+//          rendering inside a focus room.
+// @route   GET /api/users/by-ids?ids=a,b,c
+export const getUsersByIds = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const raw = typeof req.query.ids === 'string' ? req.query.ids : '';
+    const ids = raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+
+    if (ids.length === 0) {
+      res.status(200).json({ success: true, data: [] });
+      return;
+    }
+
+    // Cap batch size to keep the endpoint cheap; a single classroom is bounded
+    // by the seat layout, so this is more than enough.
+    const MAX_IDS = 100;
+    if (ids.length > MAX_IDS) {
+      return next(new AppError(`Too many ids; max ${MAX_IDS}`, 400));
+    }
+
+    const users = await User.find({ _id: { $in: ids } }).select(
+      'name avatar nationality major roomAvatarUrl profile'
+    );
+
+    // Project to the room-rendering shape. Mirrors the precedence the old
+    // Member.profile snapshot used (profile.* preferred over legacy top-level
+    // fields). `||` so empty strings fall through.
+    const data: RoomUserView[] = users.map((u) => {
+      const profile = u.profile;
+      return {
+        _id: u._id.toString(),
+        name: profile?.displayName || u.name || 'Anonymous',
+        avatar: u.avatar ?? '',
+        nationality: profile?.countryCode || u.nationality || '',
+        major: profile?.major || u.major || '',
+        roomAvatarUrl: profile?.classroomAvatar || u.roomAvatarUrl || DEFAULT_ROOM_AVATAR_ID,
+      };
+    });
+
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    logger.error('userController -> getUsersByIds', 'Error retrieving users by ids', error);
+    next(new AppError('Failed to retrieve users', 500));
+  }
+};
+
 // @desc    Delete a user
 // @route   DELETE /api/users/:id
 export const deleteUser = async (

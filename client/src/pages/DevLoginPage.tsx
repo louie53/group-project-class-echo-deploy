@@ -124,8 +124,8 @@ const DevLoginPage: React.FC = () => {
           }}
         >
           After signing in, visit{' '}
-          <a href="/mockup-profile" style={{ color: '#2563eb' }}>
-            /mockup-profile
+          <a href="/profile" style={{ color: '#2563eb' }}>
+            /profile
           </a>{' '}
           to set nickname / nationality / major / avatars.
         </div>

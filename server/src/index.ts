@@ -22,7 +22,6 @@ import { initSocketIO } from './sockets';
 import { logger } from './utils/logger';
 import authRoutes from './routes/authRoutes';
 import devAuthRoutes from './routes/devAuthRoutes';
-import mockupProfileRoutes from './routes/mockupProfileRoutes';
 import userRoutes from './routes/userRoutes';
 import buildingRoutes from './routes/buildingRoutes';
 import profileRoutes from './routes/profileRoutes';
@@ -33,7 +32,6 @@ app.get('/api/test', (req: Request, res: Response) => {
 });
 app.use('/api/auth', authRoutes);
 app.use('/api/dev/auth', devAuthRoutes);
-app.use('/api/mockup/profile', mockupProfileRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/buildings', buildingRoutes);
 app.use('/api/profile', profileRoutes);
@@ -43,7 +41,10 @@ app.use('/api/profile', profileRoutes);
 app.use(errorHandler);
 
 const httpServer = http.createServer(app);
-initSocketIO(httpServer);
+const io = initSocketIO(httpServer);
+// Make the Socket.IO instance reachable from Express handlers via req.app.get('io').
+// Lets profile-update controllers broadcast room events without a separate singleton module.
+app.set('io', io);
 
 httpServer.listen(port, () => {
   logger.info('server', `Server is running at http://localhost:${port}`);

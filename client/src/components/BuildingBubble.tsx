@@ -117,21 +117,21 @@ export default function BuildingBubble({
                   >
                     <span
                       className="cs-room-name"
-                      style={{ fontWeight: 800, fontSize: '0.85rem', color: '#1e293b' }}
+                      style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--ink)' }}
                     >
                       {room.name}
                     </span>
                     <span
                       style={{
                         fontSize: '0.65rem',
-                        color: '#64748b',
+                        color: 'var(--ink-light)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '4px',
                         fontWeight: 500,
                       }}
                     >
-                      <MapPin size={10} color="#94a3b8" />
+                      <MapPin size={10} color="currentColor" />
                       {activeBuilding.name} (Floor {room.floor})
                     </span>
                   </div>
@@ -140,8 +140,9 @@ export default function BuildingBubble({
                     style={{
                       fontSize: '0.6rem',
                       fontWeight: 700,
-                      color: '#64748b',
-                      background: '#f1f5f9',
+                      color: 'var(--ink-light)',
+                      background: 'var(--bg)',
+                      border: '1px solid var(--border)',
                       padding: '2px 5px',
                       borderRadius: '4px',
                       textTransform: 'uppercase',
