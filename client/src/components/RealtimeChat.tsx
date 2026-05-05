@@ -57,7 +57,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ messages, onSendMessage, cu
       }}
     >
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto pt-7 px-3 pb-3 flex flex-col gap-2">
+      <div className="flex-1 overflow-y-auto pt-3.5 px-3 pb-3 flex flex-col gap-2">
         {messages.length === 0 && (
           <div className="flex-1 flex flex-col items-center justify-center gap-2 text-[var(--ink-light)]">
             <MessageCircle size={28} className="opacity-40" />
