@@ -6,7 +6,6 @@ import Classroom from '../models/Classroom';
 import { AppError } from '../utils/AppError';
 import { logger } from '../utils/logger';
 
-
 // @desc    Get all active buildings
 // @route   GET /api/buildings
 export const getBuildings = async (
@@ -112,10 +111,7 @@ export const createClassroom = async (
     const ROOM_NUMBER_REGEX = /^[A-Z]{0,2}\d{1,4}(-\d{1,4})?$/i;
     if (!ROOM_NUMBER_REGEX.test(roomNumber.trim())) {
       return next(
-        new AppError(
-          'Invalid room number format. Expected formats: 101, G01, B28, L1-01',
-          400
-        )
+        new AppError('Invalid room number format. Expected formats: 101, G01, B28, L1-01', 400)
       );
     }
 
