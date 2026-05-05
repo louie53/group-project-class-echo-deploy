@@ -26,7 +26,6 @@ const EMPTY_OBJECTIVES = (): NoteItem[] => [{ text: '', display: true }];
 const EMPTY_MIND_NOTES = (): NoteItem[] => [
   { text: '', display: true },
   { text: '', display: true },
-  { text: '', display: true },
 ];
 
 function secsToDisplay(secs: number): string {
@@ -272,7 +271,7 @@ const FocusTimer = ({ onStart, onTimerStart }: FocusTimerProps) => {
           </div>
         ))}
 
-        <div className="sdv-divider" />
+        {/* <div className="sdv-divider" /> */}
 
         {/* ── Random Thoughts ── */}
         <p className="sdv-section-title">Random Thoughts</p>
