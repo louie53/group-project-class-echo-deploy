@@ -58,7 +58,6 @@ const UserSchema: Schema = new Schema({
   lastLoginAt: { type: Date, default: Date.now },
 });
 
-UserSchema.index({ email: 1 }, { unique: true });
 UserSchema.index({ 'providers.google.googleId': 1 }, { unique: true, sparse: true });
 
 export default mongoose.model<IUser>('User', UserSchema);

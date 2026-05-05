@@ -1,15 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import type { FocusRoomMemberStatus } from '../types/focusRoomSocket';
 import '../styles/stardew.css';
 
 interface FocusTimerProps {
   onStart: (payload: FocusRoomMemberStatus) => void;
-  /**
-   * Fires when the user clicks the Start button (both fresh start and resume
-   * from pause). Lets the parent react to the user committing to focus mode,
-   * e.g. to slide the timer panel out of the way.
-   */
-  onTimerStart?: () => void;
 }
 
 type NoteItem = { text: string; display: boolean };
@@ -19,14 +13,9 @@ const DEFAULT_FOCUS = 25 * 60;
 const DEFAULT_BREAK = 5 * 60;
 const MAX_CHARS = 100;
 
-// Default `display: true` — users opt out, not in. The Show toggle only gates
-// what appears above the character; empty text is filtered out by buildStatus
-// regardless, so a checked-but-empty row doesn't leak anything.
-const EMPTY_OBJECTIVES = (): NoteItem[] => [{ text: '', display: true }];
-const EMPTY_MIND_NOTES = (): NoteItem[] => [
-  { text: '', display: true },
-  { text: '', display: true },
-  { text: '', display: true },
+const EMPTY_ITEMS = (): NoteItem[] => [
+  { text: '', display: false },
+  { text: '', display: false },
 ];
 
 function secsToDisplay(secs: number): string {
@@ -57,7 +46,7 @@ function buildStatus(objs: NoteItem[], notes: NoteItem[]): FocusRoomMemberStatus
   };
 }
 
-const FocusTimer = ({ onStart, onTimerStart }: FocusTimerProps) => {
+const FocusTimer = ({ onStart }: FocusTimerProps) => {
   // ── Timer state ──────────────────────────────────────────────
   const [mode, setMode] = useState<'focus' | 'break'>('focus');
   const [isRunning, setIsRunning] = useState(false);
@@ -66,18 +55,17 @@ const FocusTimer = ({ onStart, onTimerStart }: FocusTimerProps) => {
   const [inputVal, setInputVal] = useState('');
 
   // ── Note state ───────────────────────────────────────────────
-  const [objectives, setObjectives] = useState<NoteItem[]>(EMPTY_OBJECTIVES);
-  const [mindNotes, setMindNotes] = useState<NoteItem[]>(EMPTY_MIND_NOTES);
+  const [objectives, setObjectives] = useState<NoteItem[]>(EMPTY_ITEMS);
+  const [mindNotes, setMindNotes] = useState<NoteItem[]>(EMPTY_ITEMS);
+  // ── Image fallback via React state — avoid direct DOM manipulation ──
+  const [imgFailed, setImgFailed] = useState(false);
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onStartRef = useRef(onStart);
   useEffect(() => {
     onStartRef.current = onStart;
   }, [onStart]);
-  const onTimerStartRef = useRef(onTimerStart);
-  useEffect(() => {
-    onTimerStartRef.current = onTimerStart;
-  }, [onTimerStart]);
 
   // ── Timer tick ───────────────────────────────────────────────
   useEffect(() => {
@@ -107,27 +95,46 @@ const FocusTimer = ({ onStart, onTimerStart }: FocusTimerProps) => {
     };
   }, [isRunning]);
 
-  // ── Note handlers ────────────────────────────────────────────
-  // Pure local-state updates. Status is pushed to the room only on Start
-  // (see handleStartPause); typing and toggling Show do NOT broadcast.
+  // ── Broadcast helpers ────────────────────────────────────────
+  /** Immediate emit — used for Display toggles and Start button. */
+  const broadcastNow = useCallback((objs: NoteItem[], notes: NoteItem[]) => {
+    onStartRef.current(buildStatus(objs, notes));
+  }, []);
+
+  /** Debounced emit — used while the user is still typing. */
+  const broadcastDebounced = useCallback((objs: NoteItem[], notes: NoteItem[]) => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      onStartRef.current(buildStatus(objs, notes));
+    }, 600);
+  }, []);
+
+  // ── Objective handlers ───────────────────────────────────────
   const handleObjectiveText = (idx: number, val: string) => {
-    setObjectives((prev) =>
-      prev.map((o, i) => (i === idx ? { ...o, text: val.slice(0, MAX_CHARS) } : o))
+    const next = objectives.map((o, i) =>
+      i === idx ? { ...o, text: val.slice(0, MAX_CHARS) } : o
     );
+    setObjectives(next);
+    if (next[idx].display) broadcastDebounced(next, mindNotes);
   };
 
   const handleObjectiveDisplay = (idx: number) => {
-    setObjectives((prev) => prev.map((o, i) => (i === idx ? { ...o, display: !o.display } : o)));
+    const next = objectives.map((o, i) => (i === idx ? { ...o, display: !o.display } : o));
+    setObjectives(next);
+    broadcastNow(next, mindNotes);
   };
 
+  // ── Mind-note handlers ───────────────────────────────────────
   const handleMindNoteText = (idx: number, val: string) => {
-    setMindNotes((prev) =>
-      prev.map((n, i) => (i === idx ? { ...n, text: val.slice(0, MAX_CHARS) } : n))
-    );
+    const next = mindNotes.map((n, i) => (i === idx ? { ...n, text: val.slice(0, MAX_CHARS) } : n));
+    setMindNotes(next);
+    if (next[idx].display) broadcastDebounced(objectives, next);
   };
 
   const handleMindNoteDisplay = (idx: number) => {
-    setMindNotes((prev) => prev.map((n, i) => (i === idx ? { ...n, display: !n.display } : n)));
+    const next = mindNotes.map((n, i) => (i === idx ? { ...n, display: !n.display } : n));
+    setMindNotes(next);
+    broadcastNow(objectives, next);
   };
 
   // ── Timer controls ───────────────────────────────────────────
@@ -146,11 +153,7 @@ const FocusTimer = ({ onStart, onTimerStart }: FocusTimerProps) => {
     } else {
       if (timeLeft === 0) setTimeLeft(mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK);
       setIsRunning(true);
-      // Notify parent that the user committed to focus (fresh start OR resume).
-      onTimerStartRef.current?.();
-      // Single push to the room — uses the snapshot of inputs at the moment
-      // of Start. Subsequent edits stay local until the next Start.
-      onStartRef.current(buildStatus(objectives, mindNotes));
+      broadcastNow(objectives, mindNotes);
     }
   };
 
@@ -179,6 +182,23 @@ const FocusTimer = ({ onStart, onTimerStart }: FocusTimerProps) => {
       className="sdv-sidebar"
       style={{ width: '100%', minWidth: 0, maxWidth: 'none', height: '100%', minHeight: 0 }}
     >
+      {/* ── Header ── */}
+      <div className="sdv-header">
+        <div className="sdv-icon-frame">
+          {!imgFailed ? (
+            <img
+              src="/tomato.png"
+              alt="tomato"
+              style={{ width: 60, height: 60, objectFit: 'contain', imageRendering: 'pixelated' }}
+              onError={() => setImgFailed(true)}
+            />
+          ) : (
+            <span style={{ fontSize: 42 }}>🍅</span>
+          )}
+        </div>
+        <span className="sdv-header-title">Tomato Timer</span>
+      </div>
+
       {/* ── Scrollable body ── */}
       <div className="sdv-body">
         {/* Timer display — click to edit when paused */}
@@ -205,10 +225,7 @@ const FocusTimer = ({ onStart, onTimerStart }: FocusTimerProps) => {
           )}
         </div>
 
-        <div className="sdv-divider" />
-
         {/* Focus / Break toggle */}
-        <p className="sdv-section-title">Select Focus Type</p>
         <div className="sdv-mode-toggle">
           <button
             className={`sdv-mode-btn${mode === 'focus' ? ' sdv-mode-active' : ' sdv-mode-dimmed'}`}
@@ -225,8 +242,6 @@ const FocusTimer = ({ onStart, onTimerStart }: FocusTimerProps) => {
             <img className="sdv-btn-img" src="/Break.png" alt="Break" />
           </button>
         </div>
-
-        <div className="sdv-divider" />
 
         {/* Start/Pause + Reset */}
         <div className="sdv-btn-grid">
@@ -254,7 +269,7 @@ const FocusTimer = ({ onStart, onTimerStart }: FocusTimerProps) => {
           <div key={idx} className="sdv-objective-row">
             <textarea
               className="sdv-mind-input"
-              rows={3}
+              rows={2}
               value={obj.text}
               onChange={(e) => handleObjectiveText(idx, e.target.value)}
               placeholder="Type objective..."
@@ -267,22 +282,22 @@ const FocusTimer = ({ onStart, onTimerStart }: FocusTimerProps) => {
                 checked={obj.display}
                 onChange={() => handleObjectiveDisplay(idx)}
               />
-              <span>Share in room</span>
+              <span>Display</span>
             </label>
           </div>
         ))}
 
         <div className="sdv-divider" />
 
-        {/* ── Random Thoughts ── */}
-        <p className="sdv-section-title">Random Thoughts</p>
+        {/* ── On Your Mind ── */}
+        <p className="sdv-section-title">On Your Mind</p>
         {mindNotes.map((note, idx) => (
           <div key={idx} className="sdv-mind-row">
             <span className="sdv-cloud-icon">☁️</span>
             <div className="sdv-mind-col">
               <textarea
                 className="sdv-mind-input"
-                rows={3}
+                rows={2}
                 value={note.text}
                 onChange={(e) => handleMindNoteText(idx, e.target.value)}
                 placeholder="Type something..."
@@ -295,7 +310,7 @@ const FocusTimer = ({ onStart, onTimerStart }: FocusTimerProps) => {
                   checked={note.display}
                   onChange={() => handleMindNoteDisplay(idx)}
                 />
-                <span>Share in room</span>
+                <span>Display</span>
               </label>
             </div>
           </div>

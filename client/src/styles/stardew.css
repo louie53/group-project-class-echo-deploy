@@ -1,0 +1,625 @@
+/* Silkscreen = clean pixel font, readable at small sizes */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+/* ════════════════════════════════════════════════════════════
+   FRESH STARDEW PALETTE
+   ──────────────────────────────────────────────────────────
+   bg:      #faf3e2   warm cream (lighter, cleaner)
+   header:  #c49a30 → #a07818  warm gold
+   border:  #7a4a0c  medium brown (not as harsh as black)
+   shadow:  #3a1c00
+   parchment: #fffbf0
+   text:    #3a2008
+════════════════════════════════════════════════════════════ */
+:root {
+  --bg: #faf3e2;
+  --bg-panel: #fffbf0;
+  --gold-hi: #d4aa40;
+  --gold-mid: #b88a20;
+  --gold-lo: #8c6810;
+  --border: #7a4a0c;
+  --shadow: #3a1c00;
+  --parchment: #fffbf0;
+  --ink: #3a2008;
+  --ink-light: #7a5020;
+  --green-hi: #88d850;
+  --green-mid: #54a030;
+  --green-dark: #2e6820;
+  --red-btn: #d46040;
+  --blue-btn: #5080c8;
+}
+
+/* ════════════════════════════════════════════════════════════
+   SIDEBAR SHELL
+════════════════════════════════════════════════════════════ */
+.sdv-sidebar {
+  width: 300px;
+  min-width: 300px;
+  max-width: 300px;
+  min-height: 100vh;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Press Start 2P', monospace;
+  image-rendering: pixelated;
+
+  /* clean warm cream + subtle grain */
+  background-color: var(--bg);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 23px,
+      rgba(180, 120, 40, 0.06) 23px,
+      rgba(180, 120, 40, 0.06) 24px
+    ),
+    repeating-linear-gradient(
+      180deg,
+      transparent,
+      transparent 55px,
+      rgba(180, 120, 40, 0.04) 55px,
+      rgba(180, 120, 40, 0.04) 56px
+    );
+
+  border-right: 4px solid var(--border);
+  box-shadow:
+    4px 0 0 var(--shadow),
+    inset -2px 0 0 #e0c888;
+  box-sizing: border-box;
+}
+.sdv-sidebar * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ════════════════════════════════════════════════════════════
+   HEADER
+════════════════════════════════════════════════════════════ */
+.sdv-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, #b8845a 0%, #a07048 60%, #7a5030 100%);
+  border-bottom: 3px solid var(--border);
+  box-shadow:
+    0 3px 0 var(--shadow),
+    inset 0 1px 0 #d4a878;
+}
+
+/* frameless icon container */
+.sdv-icon-frame {
+  width: 78px;
+  height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: visible;
+}
+.sdv-icon-frame img {
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.sdv-icon-frame .icon-fallback {
+  line-height: 1;
+}
+
+.sdv-header-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 28px;
+  color: #fff8f0;
+  text-shadow:
+    2px 2px 0 #5a3010,
+    -1px -1px 0 rgba(0, 0, 0, 0.3);
+  letter-spacing: 0.02em;
+  text-align: center;
+  flex: 1;
+  padding: 0 8px;
+}
+
+/* ════════════════════════════════════════════════════════════
+   BODY
+════════════════════════════════════════════════════════════ */
+.sdv-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 12px 10px;
+  overflow-y: auto;
+}
+.sdv-body::-webkit-scrollbar {
+  width: 6px;
+}
+.sdv-body::-webkit-scrollbar-track {
+  background: #e8d898;
+}
+.sdv-body::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+
+/* ════════════════════════════════════════════════════════════
+   DIVIDER
+════════════════════════════════════════════════════════════ */
+.sdv-divider {
+  position: relative;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--border) 12%,
+    var(--gold-lo) 50%,
+    var(--border) 88%,
+    transparent 100%
+  );
+  margin: 12px 0;
+}
+.sdv-divider::before,
+.sdv-divider::after {
+  content: '◆';
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 8px;
+  color: var(--border);
+  background: var(--bg);
+  padding: 0 5px;
+  line-height: 1;
+}
+.sdv-divider::before {
+  left: 20%;
+}
+.sdv-divider::after {
+  right: 20%;
+}
+
+/* ════════════════════════════════════════════════════════════
+   SESSION DOTS
+════════════════════════════════════════════════════════════ */
+.sdv-session-dots {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.sdv-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: #e0cc88;
+  box-shadow:
+    inset 1px 1px 0 #f8f0c0,
+    1px 1px 0 var(--shadow);
+}
+.sdv-dot.active {
+  background: radial-gradient(circle at 38% 32%, #f07070, #c02828);
+  border-color: #7a0808;
+  box-shadow:
+    inset 1px 1px 0 #f8a0a0,
+    1px 1px 0 #5a0000,
+    0 0 5px #c0282888;
+}
+
+/* ════════════════════════════════════════════════════════════
+   TIMER DISPLAY
+════════════════════════════════════════════════════════════ */
+.sdv-timer-display {
+  background: #0c1018;
+  border: 3px solid var(--border);
+  box-shadow:
+    inset 0 0 28px rgba(0, 0, 0, 0.85),
+    inset 0 0 0 2px #18100000,
+    2px 3px 0 var(--shadow);
+  border-radius: 3px;
+  padding: 13px 8px;
+  text-align: center;
+  margin-bottom: 12px;
+  cursor: pointer;
+  position: relative;
+}
+.sdv-timer-display:hover::after {
+  content: '✎';
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  color: #4dff6e44;
+}
+.sdv-timer-text {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 36px;
+  color: #6aff80;
+  text-shadow:
+    0 0 12px #00dd40,
+    0 0 26px #00881888,
+    0 0 2px #6aff80;
+  letter-spacing: 0.14em;
+  display: block;
+}
+.sdv-timer-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 36px;
+  color: #6aff80;
+  text-shadow: 0 0 12px #00dd40;
+  width: 100%;
+  text-align: center;
+  letter-spacing: 0.14em;
+}
+
+/* ════════════════════════════════════════════════════════════
+   MODE TOGGLE  (Focus / Break)
+════════════════════════════════════════════════════════════ */
+.sdv-mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sdv-mode-btn {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+  min-height: 44px;
+  transition:
+    filter 0.12s,
+    transform 0.05s,
+    opacity 0.12s;
+}
+.sdv-mode-btn:active {
+  transform: translate(1px, 2px);
+}
+
+.sdv-mode-active {
+  opacity: 1;
+  filter: none;
+}
+.sdv-mode-dimmed {
+  opacity: 0.38;
+  filter: grayscale(40%);
+}
+
+/* ════════════════════════════════════════════════════════════
+   BUTTONS  (image-based)
+════════════════════════════════════════════════════════════ */
+.sdv-btn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sdv-btn {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  /* keep pixel-perfect */
+  image-rendering: pixelated;
+  transition:
+    filter 0.05s,
+    transform 0.05s;
+  /* min tap height */
+  min-height: 44px;
+}
+.sdv-btn:active {
+  transform: translate(1px, 2px);
+  filter: brightness(0.82);
+}
+
+/* Button background image fills the whole button */
+.sdv-btn-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  object-fit: fill;
+  image-rendering: pixelated;
+  border-radius: 2px;
+}
+
+/* Text / icon overlay - positioned over the image */
+.sdv-btn-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow:
+    1px 1px 0 rgba(0, 0, 0, 0.7),
+    -1px -1px 0 rgba(0, 0, 0, 0.4);
+  letter-spacing: 0.03em;
+  pointer-events: none;
+}
+
+/* ════════════════════════════════════════════════════════════
+   SECTION TITLE
+════════════════════════════════════════════════════════════ */
+.sdv-section-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 11px;
+  color: var(--ink);
+  text-align: center;
+  margin-bottom: 12px;
+  text-shadow:
+    1px 1px 0 #f0e090,
+    -1px -1px 0 rgba(0, 0, 0, 0.12);
+  letter-spacing: 0.05em;
+}
+.sdv-section-title::before {
+  content: '✦ ';
+  color: var(--border);
+}
+.sdv-section-title::after {
+  content: ' ✦';
+  color: var(--border);
+}
+
+/* ════════════════════════════════════════════════════════════
+   TODO INPUT
+════════════════════════════════════════════════════════════ */
+.sdv-todo-input-row {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.sdv-input {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  background: var(--parchment);
+  border: 2px solid #a07838;
+  border-radius: 2px;
+  padding: 9px 8px;
+  color: var(--ink);
+  outline: none;
+  flex: 1;
+  box-shadow:
+    inset 1px 1px 0 #fff8e0,
+    inset -1px -1px 0 #c8a050;
+}
+.sdv-input:focus {
+  border-color: var(--border);
+}
+.sdv-input:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.sdv-input::placeholder {
+  color: #b8905a;
+}
+
+.sdv-btn-add {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 14px;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  background: #4a8c28;
+  border: 3px solid #1e3a08;
+  border-radius: 0;
+  color: #fff;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    inset 2px 2px 0 #80d048,
+    inset -2px -2px 0 #285810,
+    3px 3px 0 #0a1804;
+  text-shadow: 1px 1px 0 #1e3a08;
+  line-height: 1;
+  image-rendering: pixelated;
+}
+.sdv-btn-add:active {
+  transform: translate(2px, 2px);
+  box-shadow: inset 2px 2px 0 #80d048;
+}
+.sdv-btn-add:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ════════════════════════════════════════════════════════════
+   TODO ITEMS
+════════════════════════════════════════════════════════════ */
+.sdv-todo-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--parchment);
+  border: 2px solid #a07838;
+  border-radius: 2px;
+  padding: 8px 8px;
+  margin-bottom: 7px;
+  box-shadow:
+    inset 1px 1px 0 #fff8e0,
+    inset -1px -1px 0 #c8a050,
+    1px 1px 0 var(--shadow);
+}
+
+.sdv-todo-checkbox {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #a07838;
+  border-radius: 2px;
+  background: #fff8e8;
+  flex-shrink: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #2e7d32;
+  box-shadow:
+    inset 1px 1px 0 #fff,
+    inset -1px -1px 0 #c8a050;
+  transition:
+    background 0.08s,
+    border-color 0.08s;
+  user-select: none;
+}
+.sdv-todo-checkbox:hover {
+  background: #eafbe8;
+  border-color: #2e7d32;
+}
+.sdv-todo-checkbox.checked {
+  background: #c8f0c0;
+  border-color: #2e7d32;
+}
+
+.sdv-todo-text {
+  flex: 1;
+  font-size: 7px;
+  color: var(--ink);
+  word-break: break-word;
+  line-height: 1.6;
+}
+.sdv-todo-text.done {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
+.sdv-btn-minus-circle {
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+  border: 3px solid #7a5010;
+  background: #d4a820;
+  color: #3a2008;
+  font-size: 14px;
+  font-family: 'Press Start 2P', monospace;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow:
+    inset 2px 2px 0 #f0d060,
+    inset -2px -2px 0 #8c6010,
+    2px 2px 0 #3a1c00;
+  line-height: 1;
+  text-shadow: 1px 1px 0 #f0e080;
+  image-rendering: pixelated;
+}
+.sdv-btn-minus-circle:active {
+  transform: translate(2px, 2px);
+  box-shadow: inset 2px 2px 0 #f0d060;
+}
+
+.sdv-todo-empty {
+  font-size: 7px;
+  color: #a07838;
+  text-align: center;
+  padding: 6px 0 4px;
+  letter-spacing: 0.04em;
+}
+
+/* ════════════════════════════════════════════════════════════
+   OBJECTIVE MODULE
+════════════════════════════════════════════════════════════ */
+.sdv-objective-row {
+  margin-bottom: 10px;
+}
+
+/* ════════════════════════════════════════════════════════════
+   DISPLAY CHECKBOX (shared by Objective + Mind Notes)
+════════════════════════════════════════════════════════════ */
+.sdv-display-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  cursor: pointer;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  color: var(--ink-light);
+  user-select: none;
+}
+.sdv-display-checkbox {
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  accent-color: var(--green-dark);
+  flex-shrink: 0;
+}
+
+/* ════════════════════════════════════════════════════════════
+   MIND NOTES
+════════════════════════════════════════════════════════════ */
+.sdv-mind-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sdv-cloud-icon {
+  font-size: 22px;
+  flex-shrink: 0;
+  margin-top: 5px;
+  image-rendering: pixelated;
+}
+.sdv-mind-col {
+  flex: 1;
+}
+
+.sdv-mind-input {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  background: var(--parchment);
+  border: 2px solid #a07838;
+  border-radius: 2px;
+  padding: 8px 8px;
+  color: var(--ink);
+  outline: none;
+  width: 100%;
+  resize: none;
+  line-height: 1.7;
+  box-shadow:
+    inset 1px 1px 0 #fff8e0,
+    inset -1px -1px 0 #c8a050;
+}
+.sdv-mind-input:focus {
+  border-color: var(--border);
+}
+.sdv-mind-input::placeholder {
+  color: #b8905a;
+}
+
+/* ════════════════════════════════════════════════════════════
+   MISC
+════════════════════════════════════════════════════════════ */
+.sdv-spacer {
+  flex: 1;
+  min-height: 8px;
+}
+
+/* Footer wrapper */
+.sdv-footer {
+  flex-shrink: 0;
+  border-top: 3px solid var(--border);
+  box-shadow: 0 -2px 0 var(--shadow);
+  line-height: 0;
+  overflow: hidden;
+}
