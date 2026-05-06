@@ -15,7 +15,7 @@ import UsersExamplePage from './pages/UsersExamplePage';
 import FocusRoomPage from './pages/FocusRoomPage';
 import LoginPage from './pages/LoginPage';
 import DevLoginPage from './pages/DevLoginPage';
-import ComsolSetupPage from './pages/ComsolSetupPage';
+import ProfileSetupPage from './pages/ProfileSetupPage';
 
 // Temporary placeholders until we create the actual pages
 const Home = () => (
@@ -66,7 +66,7 @@ function App() {
                   <Route path="users-example" element={<UsersExamplePage />} />
                   <Route path="focus-room" element={<FocusRoomPage />} />
                   <Route path="focus-room/:classroomId" element={<FocusRoomPage />} />
-                  <Route path="profile" element={<ComsolSetupPage />} />
+                  <Route path="profile" element={<ProfileSetupPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Route>
               </Route>
