@@ -1,4 +1,4 @@
-.comsol-page {
+.profile-page {
   --wood-dark: #2b180c;
   --wood: #6d3d18;
   --wood-light: #a66a32;
@@ -14,21 +14,23 @@
   --gold: #d9a13a;
 }
 
-.comsol-page * {
+.profile-page * {
   box-sizing: border-box;
 }
 
-.comsol-page button {
+.profile-page button {
   font: inherit;
 }
 
-.comsol-page img {
+.profile-page img {
   display: block;
   image-rendering: pixelated;
 }
 
-.comsol-page {
+.profile-page {
   min-height: 100vh;
+  width: 100%;
+  display: flex;
   padding: 24px;
   color: var(--ink);
   background:
@@ -37,7 +39,9 @@
   font-family: 'Courier New', 'Press Start 2P', monospace;
 }
 
-.comsol-shell {
+.profile-shell {
+  min-height: 100%;
+  flex: 1;
   width: min(1600px, 100%);
   margin: 0 auto;
   border: 10px solid var(--wood-dark);
@@ -50,11 +54,11 @@
     inset 0 0 0 4px var(--wood-light);
 }
 
-.comsol-header {
+.profile-header {
+  display: none;
   position: relative;
   min-height: 104px;
   padding: 20px 32px;
-  display: flex;
   justify-content: center;
   align-items: center;
   gap: 18px;
@@ -86,13 +90,13 @@
   object-fit: contain;
 }
 
-.comsol-header h1 {
+.profile-header h1 {
   margin: 0;
   font-size: clamp(36px, 5vw, 58px);
   line-height: 1;
 }
 
-.comsol-header p {
+.profile-header p {
   margin: 8px 0 0;
   font-size: 17px;
 }
@@ -119,7 +123,7 @@
 
 .line-one {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -135,7 +139,7 @@
   gap: 12px;
 }
 
-.comsol-card {
+.profile-card-base {
   border: 4px solid var(--border);
   border-radius: 8px;
   background: linear-gradient(rgba(255, 255, 255, 0.38), transparent 30%), var(--paper-light);
@@ -156,13 +160,11 @@
 .avatar-frame {
   width: 160px;
   height: 160px;
-  padding: 6px;
+  padding: 0;
   border-radius: 999px;
   border: 6px solid #805025;
   background: #5eb6ef;
-  box-shadow:
-    inset 0 0 0 4px #d59c54,
-    0 5px 0 #4b2b12;
+  box-shadow: 0 5px 0 #4b2b12;
 }
 
 .avatar-frame img {
@@ -186,8 +188,10 @@
 .avatar-picker {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+  flex: 1;
+  align-content: start;
 }
 
 .avatar-option {
@@ -209,6 +213,20 @@
 .avatar-option.is-selected {
   border-color: #2e78b7;
   box-shadow: 0 0 0 2px rgba(46, 120, 183, 0.2);
+}
+
+.avatar-picker .avatar-option {
+  min-height: 0;
+  aspect-ratio: 1 / 1;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-picker .avatar-option img {
+  height: 100%;
+  min-height: 64px;
 }
 
 .profile-info h2 {
@@ -303,11 +321,12 @@
   min-height: 44px;
   padding: 8px 10px;
   display: grid;
-  grid-template-columns: 1fr auto 28px;
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: 10px;
   border: 2px solid #d2a46b;
   background: #fff4d7;
+  cursor: pointer;
 }
 
 .editable-row > span {
@@ -316,6 +335,10 @@
 
 .editable-row strong {
   font-size: 14px;
+}
+
+.editable-row.is-editing {
+  cursor: default;
 }
 
 .editable-input {
@@ -352,19 +375,6 @@
   z-index: 6;
 }
 
-.editable-row button {
-  width: 28px;
-  height: 28px;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.editable-row button img {
-  width: 22px;
-  height: 22px;
-}
-
 .edit-profile-card {
   padding: 10.5px;
 }
@@ -372,7 +382,7 @@
 .edit-profile-card .card-title {
   margin: 0 0 10.5px;
   gap: 7.5px;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .edit-profile-card .card-title img {
@@ -387,7 +397,7 @@
 .edit-profile-card .editable-row {
   min-height: 33px;
   padding: 6px 7.5px;
-  grid-template-columns: 1fr auto 21px;
+  grid-template-columns: 1fr auto;
   gap: 7.5px;
 }
 
@@ -397,16 +407,6 @@
 
 .edit-profile-card .editable-row strong {
   font-size: 9px;
-}
-
-.edit-profile-card .editable-row button {
-  width: 21px;
-  height: 21px;
-}
-
-.edit-profile-card .editable-row button img {
-  width: 16px;
-  height: 16px;
 }
 
 .edit-profile-card .editable-input {
@@ -532,6 +532,8 @@
 }
 
 .avatar-usage-card {
+  width: 100%;
+  margin: 0;
   padding: 18px;
   display: grid;
   grid-template-columns: 110px 1fr;
@@ -554,10 +556,11 @@
 
 .usage-avatar-picker {
   width: 100%;
-  max-width: 160px;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  flex: 1;
+  align-content: start;
 }
 
 .avatar-popup-overlay {
@@ -570,19 +573,38 @@
 }
 
 .avatar-popup-window {
-  width: min(360px, calc(100vw - 32px));
+  width: 50vw;
+  height: 50vh;
   border: 3px solid var(--border);
   border-radius: 8px;
   background: var(--paper-light);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
   padding: 12px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .avatar-popup-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+}
+
+.usage-avatar-picker .avatar-option {
+  min-height: 0;
+  aspect-ratio: 1 / 1;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.usage-avatar-picker .avatar-option img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .avatar-popup-close {
@@ -597,6 +619,7 @@
 
 .avatar-usage-card p {
   margin: 0;
+  font-size: 85%;
   line-height: 1.55;
 }
 
@@ -620,7 +643,7 @@
 
 .stats-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
 
@@ -1074,11 +1097,11 @@
 }
 
 @media (max-width: 760px) {
-  .comsol-page {
+  .profile-page {
     padding: 0;
   }
 
-  .comsol-shell {
+  .profile-shell {
     border-width: 6px;
   }
 
@@ -1148,7 +1171,7 @@
   gap: 12px;
 }
 
-.comsol-card {
+.profile-card-base {
   border-width: 3px;
 }
 
@@ -1231,7 +1254,7 @@
 }
 
 /* Typography compact pass: roughly 2px smaller */
-.comsol-header p {
+.profile-header p {
   font-size: 15px;
 }
 
@@ -1279,7 +1302,7 @@
   font-size: 20px;
 }
 
-    .recent-card-readonly,
+.recent-card-readonly,
 .recent-card-readonly * {
   pointer-events: none;
   user-select: none;

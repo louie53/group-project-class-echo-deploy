@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Select, { type SingleValue } from 'react-select';
 import countryList from 'react-select-country-list';
 import ReactCountryFlag from 'react-country-flag';
-import './ComsolSetupPage.css';
+import './ProfileSetupPage.css';
 import {
   CHARACTER_SPRITES,
   DEFAULT_CHARACTER_ID,
@@ -35,17 +35,11 @@ type EditableProfile = {
   countryCode: string;
 };
 
-const HEADER_AVATAR_FALLBACK =
-  'https://api.dicebear.com/7.x/pixel-art/svg?seed=ClassEcho&backgroundColor=faf3e2';
-
-const PREDEFINED_PROFILE_AVATARS = [
-  HEADER_AVATAR_FALLBACK,
-  'https://api.dicebear.com/7.x/pixel-art/svg?seed=MinaPark&backgroundColor=faf3e2',
-  'https://api.dicebear.com/7.x/pixel-art/svg?seed=FocusLearner&backgroundColor=faf3e2',
-  'https://api.dicebear.com/7.x/pixel-art/svg?seed=ClassroomHero&backgroundColor=faf3e2',
-  'https://api.dicebear.com/7.x/pixel-art/svg?seed=NightScholar&backgroundColor=faf3e2',
-  'https://api.dicebear.com/7.x/pixel-art/svg?seed=EarlyBird&backgroundColor=faf3e2',
-];
+const PREDEFINED_PROFILE_AVATARS = Array.from(
+  { length: 10 },
+  (_, index) => `/images/profileAvatar/${index + 1}.png`
+);
+const HEADER_AVATAR_FALLBACK = PREDEFINED_PROFILE_AVATARS[0];
 
 const IMG = {
   campusBanner: '/images/placeholders/campus-banner.png',
@@ -97,12 +91,10 @@ const toEditableProfile = (user: User | null): EditableProfile => ({
   countryCode: user?.profile?.countryCode ?? DEFAULT_PROFILE.countryCode,
 });
 
-export default function ComsolSetupPage() {
+export default function ProfileSetupPage() {
   const { user, updateProfileAvatar, updateProfile } = useAuth();
   const classroomAvatarOptions = CHARACTER_SPRITES.map((sprite) => sprite.id);
-  const profileAvatarOptions = user?.avatar
-    ? [user.avatar, ...PREDEFINED_PROFILE_AVATARS.filter((avatar) => avatar !== user.avatar)]
-    : PREDEFINED_PROFILE_AVATARS;
+  const profileAvatarOptions = PREDEFINED_PROFILE_AVATARS;
   const [editableProfile, setEditableProfile] = useState<EditableProfile>(() =>
     toEditableProfile(user)
   );
@@ -244,9 +236,9 @@ export default function ComsolSetupPage() {
     countryNameByCode.get(editableProfile.countryCode) ?? editableProfile.countryCode;
 
   return (
-    <main className="comsol-page">
-      <section className="comsol-shell">
-        <ComsolHeader />
+    <main className="profile-page">
+      <section className="profile-shell">
+        <ProfileHeader />
 
         <section className="campus-banner">
           <img src={IMG.campusBanner} alt="Campus banner placeholder" />
@@ -328,15 +320,15 @@ export default function ComsolSetupPage() {
   );
 }
 
-function ComsolHeader() {
+function ProfileHeader() {
   return (
-    <header className="comsol-header">
+    <header className="profile-header">
       <div className="header-crest">
-        <img src={IMG.academicShield} alt="Comsol crest placeholder" />
+        <img src={IMG.academicShield} alt="Profile crest placeholder" />
       </div>
 
       <div>
-        <h1>Comsol</h1>
+        <h1>Profile</h1>
         <p>Profile & Privacy Setup</p>
       </div>
     </header>
@@ -367,7 +359,7 @@ function ProfileHero({
   onAvatarSelect: (avatar: string) => void;
 }) {
   return (
-    <section className="comsol-card profile-card">
+    <section className="profile-card-base profile-card">
       <div className="profile-avatar-panel">
         <button
           type="button"
@@ -377,23 +369,45 @@ function ProfileHero({
         >
           <img src={avatar} alt="Selected profile avatar" />
         </button>
-
-        {showAvatarPicker ? (
-          <div className="avatar-picker" role="listbox" aria-label="Choose profile avatar">
-            {avatarOptions.map((option, index) => (
-              <button
-                key={option}
-                type="button"
-                className={`avatar-option ${avatar === option ? 'is-selected' : ''}`}
-                onClick={() => onAvatarSelect(option)}
-                aria-label={`Select avatar ${index + 1}`}
-              >
-                <img src={option} alt="" />
-              </button>
-            ))}
-          </div>
-        ) : null}
       </div>
+
+      {showAvatarPicker ? (
+        <div className="avatar-popup-overlay" onClick={onAvatarClick}>
+          <div
+            className="avatar-popup-window"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Choose profile avatar"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="avatar-popup-header">
+              <strong>Select Profile Avatar</strong>
+              <button
+                type="button"
+                className="avatar-popup-close"
+                onClick={onAvatarClick}
+                aria-label="Close"
+              >
+                x
+              </button>
+            </div>
+
+            <div className="avatar-picker" role="listbox" aria-label="Choose profile avatar">
+              {avatarOptions.map((option, index) => (
+                <button
+                  key={option}
+                  type="button"
+                  className={`avatar-option ${avatar === option ? 'is-selected' : ''}`}
+                  onClick={() => onAvatarSelect(option)}
+                  aria-label={`Select avatar ${index + 1}`}
+                >
+                  <img src={option} alt="" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <div className="profile-info">
         <h2>{displayName}</h2>
@@ -446,7 +460,7 @@ function EditProfileCard({
     countryOptions.find((option) => option.value === editableProfile.countryCode) ?? null;
 
   return (
-    <section className="comsol-card setup-card edit-profile-card">
+    <section className="profile-card-base setup-card edit-profile-card">
       <CardTitle icon={IMG.pencil} title="Edit Profile Info" />
 
       <div className="edit-list">
@@ -454,7 +468,8 @@ function EditProfileCard({
           label="Nickname"
           value={editableProfile.displayName}
           isEditing={editingField === 'displayName'}
-          onEditToggle={() => onEditField(editingField === 'displayName' ? null : 'displayName')}
+          onEditToggle={() => onEditField('displayName')}
+          onFinishEdit={() => onEditField(null)}
           onChange={(next) => onFieldChange('displayName', next)}
         />
         <EditableCountryRow
@@ -462,21 +477,24 @@ function EditProfileCard({
           value={selectedCountry}
           countryOptions={countryOptions}
           isEditing={editingField === 'countryCode'}
-          onEditToggle={() => onEditField(editingField === 'countryCode' ? null : 'countryCode')}
+          onEditToggle={() => onEditField('countryCode')}
+          onFinishEdit={() => onEditField(null)}
           onChange={(nextOption) => onFieldChange('countryCode', nextOption?.value ?? '')}
         />
         <EditableTextRow
           label="Major / Field of Study"
           value={editableProfile.major}
           isEditing={editingField === 'major'}
-          onEditToggle={() => onEditField(editingField === 'major' ? null : 'major')}
+          onEditToggle={() => onEditField('major')}
+          onFinishEdit={() => onEditField(null)}
           onChange={(next) => onFieldChange('major', next)}
         />
         <EditableTextRow
           label="Study Year"
           value={editableProfile.studyYear}
           isEditing={editingField === 'studyYear'}
-          onEditToggle={() => onEditField(editingField === 'studyYear' ? null : 'studyYear')}
+          onEditToggle={() => onEditField('studyYear')}
+          onFinishEdit={() => onEditField(null)}
           onChange={(next) => onFieldChange('studyYear', next)}
         />
       </div>
@@ -498,30 +516,35 @@ function EditableTextRow({
   value,
   isEditing,
   onEditToggle,
+  onFinishEdit,
   onChange,
 }: {
   label: string;
   value: string;
   isEditing: boolean;
   onEditToggle: () => void;
+  onFinishEdit: () => void;
   onChange: (nextValue: string) => void;
 }) {
   return (
-    <div className="editable-row">
+    <div
+      className={`editable-row ${isEditing ? 'is-editing' : ''}`}
+      onDoubleClick={onEditToggle}
+      title="Double-click to edit"
+    >
       <span>{label}</span>
       {isEditing ? (
         <input
           className="editable-input"
+          autoFocus
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          onBlur={onFinishEdit}
           aria-label={label}
         />
       ) : (
         <strong>{value}</strong>
       )}
-      <button type="button" aria-label={`Edit ${label}`} onClick={onEditToggle}>
-        <img src={IMG.pencil} alt="" />
-      </button>
     </div>
   );
 }
@@ -532,6 +555,7 @@ function EditableCountryRow({
   countryOptions,
   isEditing,
   onEditToggle,
+  onFinishEdit,
   onChange,
 }: {
   label: string;
@@ -539,10 +563,15 @@ function EditableCountryRow({
   countryOptions: CountryOption[];
   isEditing: boolean;
   onEditToggle: () => void;
+  onFinishEdit: () => void;
   onChange: (nextValue: SingleValue<CountryOption>) => void;
 }) {
   return (
-    <div className="editable-row">
+    <div
+      className={`editable-row ${isEditing ? 'is-editing' : ''}`}
+      onDoubleClick={onEditToggle}
+      title="Double-click to edit"
+    >
       <span>{label}</span>
       {isEditing ? (
         // react-select-country-list provides ISO2 + display name pairs.
@@ -550,8 +579,10 @@ function EditableCountryRow({
           className="country-select"
           classNamePrefix="country-select"
           options={countryOptions}
+          autoFocus
           value={value}
           onChange={onChange}
+          onBlur={onFinishEdit}
           isSearchable
           menuPlacement="auto"
         />
@@ -572,9 +603,6 @@ function EditableCountryRow({
           )}
         </strong>
       )}
-      <button type="button" aria-label={`Edit ${label}`} onClick={onEditToggle}>
-        <img src={IMG.pencil} alt="" />
-      </button>
     </div>
   );
 }
@@ -589,7 +617,7 @@ function PrivacyCard({
   onToggleVisibility: (key: VisibilityKey) => Promise<void>;
 }) {
   return (
-    <section className="comsol-card setup-card">
+    <section className="profile-card-base setup-card">
       <CardTitle icon={IMG.lock} title="Privacy Controls" />
 
       <div className="privacy-list">
@@ -662,7 +690,7 @@ function AvatarUsageCard({
     resolveCharacterSpriteSrc(avatar) ?? resolveCharacterSpriteSrc(DEFAULT_CHARACTER_ID);
 
   return (
-    <section className="comsol-card avatar-usage-card">
+    <section className="profile-card-base avatar-usage-card">
       <button type="button" className="avatar-usage-button" onClick={onAvatarClick}>
         <img className="standing-avatar" src={selectedAvatarSrc} alt="Selected avatar preview" />
       </button>
@@ -720,7 +748,7 @@ function AvatarUsageCard({
 
 function DashboardLoadingCard() {
   return (
-    <section className="comsol-card stats-weekly-card">
+    <section className="profile-card-base stats-weekly-card">
       <p>Loading dashboard...</p>
     </section>
   );
@@ -750,13 +778,6 @@ function StatsRow({ stats }: { stats: ProfileDashboardStats }) {
         detail="Keep it up!"
         tone="orange"
       />
-      <StatCard
-        icon={IMG.clipboard}
-        title="Tasks Done"
-        value={stats.tasksDone}
-        detail="Completed"
-        tone="green"
-      />
     </section>
   );
 }
@@ -769,7 +790,7 @@ function StatsAndWeeklyCard({
   weeklyStudy: ProfileWeeklyStudyItem[];
 }) {
   return (
-    <section className="comsol-card stats-weekly-card">
+    <section className="profile-card-base stats-weekly-card">
       <StatsRow stats={stats} />
       <WeeklyStudyChart weeklyStudy={weeklyStudy} />
     </section>
@@ -790,7 +811,7 @@ function StatCard({
   tone: 'green' | 'blue' | 'orange';
 }) {
   return (
-    <article className="comsol-card stat-card">
+    <article className="profile-card-base stat-card">
       <div>
         <img src={icon} alt="" />
         <span>{title}</span>
@@ -858,7 +879,7 @@ function WeeklyStudyChart({ weeklyStudy }: { weeklyStudy: ProfileWeeklyStudyItem
 
 function FocusRestCard({ focusVsRest }: { focusVsRest: ProfileFocusVsRest }) {
   return (
-    <section className="comsol-card focus-card">
+    <section className="profile-card-base focus-card">
       <SectionTitle title="Focus vs Rest" />
 
       <div className="focus-card-body">
@@ -891,7 +912,7 @@ function FocusRestCard({ focusVsRest }: { focusVsRest: ProfileFocusVsRest }) {
 
 function RecentSessionsCard({ recentSessions }: { recentSessions: ProfileRecentSession[] }) {
   return (
-    <section className="comsol-card recent-card recent-card-readonly">
+    <section className="profile-card-base recent-card recent-card-readonly">
       <div className="card-header-row">
         <CardTitle icon={IMG.calendar} title="Recent Sessions" />
       </div>
@@ -923,7 +944,7 @@ function RecentSessionsCard({ recentSessions }: { recentSessions: ProfileRecentS
 
 function AchievementsCard({ achievements }: { achievements: ProfileAchievement[] }) {
   return (
-    <section className="comsol-card achievements-card">
+    <section className="profile-card-base achievements-card">
       <div className="card-header-row">
         <CardTitle icon={IMG.trophy} title="Achievements" />
       </div>
