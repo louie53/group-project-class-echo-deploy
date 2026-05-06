@@ -94,13 +94,12 @@ const Header: React.FC<HeaderProps> = ({ slot, transparent = false }) => {
         </span>
       </div>
 
-      {/* Page-injected slot, anchored to the geometric center of the header so
-          it stays visually centered regardless of brand/nav widths. The outer
-          wrapper is pointer-events-none so it doesn't block nav clicks if the
-          slot content happens to overlap on narrow viewports; the inner div
-          re-enables pointer events for the slot itself. */}
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 max-w-[60%] min-w-0 flex items-center justify-center px-4 pointer-events-none">
-        <div className="pointer-events-auto min-w-0">{slot}</div>
+      {/* Page-injected slot — a flex-1 cell between the brand and the nav.
+          Takes the remaining horizontal space and shrinks (with min-w-0 to
+          allow children to truncate) before the nav can be pushed off-screen.
+          Centered visually between brand and nav. */}
+      <div className="flex-1 min-w-0 flex items-center justify-center px-4">
+        <div className="min-w-0">{slot}</div>
       </div>
 
       <nav className="flex items-center gap-1 shrink-0">
