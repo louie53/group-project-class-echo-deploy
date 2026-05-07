@@ -1,5 +1,6 @@
 import type { Namespace, Socket } from 'socket.io';
 
+import FocusHistory from '../models/FocusHistory';
 import { logger } from '../utils/logger';
 import {
   addMember,
@@ -187,5 +188,62 @@ export const registerFocusRoomHandlers = (socket: Socket, namespace: Namespace):
     if (getUserSocket(userId) === socket.id) {
       clearUserSocketIfMatches(userId, socket.id);
     }
+
+    // Close any in-progress focus_history records for this user. The
+    // happy paths (Reset / Leave / Mode switch / Timer-zero / FocusTimer
+    // unmount) already close their own record via the HTTP API; this
+    // catches the failure paths (tab close, network drop, OS sleep,
+    // crash) where that API call never reached us. socket.io's heartbeat
+    // (~25s ping + 20s timeout) means brief WiFi blips don't get here —
+    // by the time disconnect fires, the user is genuinely gone for tens
+    // of seconds and counting them as "still focusing" would be wrong.
+    //
+    // Atomic conditional update via the partial filter `endedAt: null`
+    // keeps this idempotent with the client-side close — whichever
+    // arrives first wins, the other becomes a no-op.
+    void closeInProgressForUser(userId);
   });
+};
+
+const closeInProgressForUser = async (userId: string): Promise<void> => {
+  try {
+    const now = new Date();
+    const result = await FocusHistory.updateMany(
+      // Filter on status (the canonical "is this record open" marker)
+      // rather than endedAt to keep parallel with the rest of the codebase.
+      { userId, status: 'in_progress' },
+      [
+        {
+          $set: {
+            endedAt: now,
+            actualDurationSec: {
+              $floor: {
+                $divide: [{ $subtract: [now, '$startedAt'] }, 1000],
+              },
+            },
+            // disconnect = the server lost contact with the client; we
+            // cannot tell whether the user closed the tab, lost network,
+            // or crashed. The dedicated 'disconnected' state lets the
+            // consumer side measure how often this happens.
+            status: 'disconnected',
+          },
+        },
+      ],
+      // Mongoose 9 requires explicit opt-in to pass an aggregation pipeline
+      // as the update arg (was implicit by array-shape detection in v8).
+      { updatePipeline: true }
+    );
+    if (result.modifiedCount > 0) {
+      logger.info(
+        'focusRoomSocket -> disconnect',
+        `Closed ${result.modifiedCount} in-progress focus_history record(s) for user ${userId}`
+      );
+    }
+  } catch (error) {
+    logger.error(
+      'focusRoomSocket -> disconnect',
+      `Failed to close in-progress focus_history for user ${userId}`,
+      error
+    );
+  }
 };

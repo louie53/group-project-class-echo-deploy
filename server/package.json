@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "format": "prettier --write \"src/**/*.{js,ts}\"",
     "format:check": "prettier --check \"src/**/*.{js,ts}\"",
-    "seed": "ts-node src/seed.ts"
+    "seed": "ts-node src/seed.ts",
+    "seed:focus-history": "ts-node src/scripts/seedFocusHistory.ts"
   },
   "keywords": [],
   "author": "",

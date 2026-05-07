@@ -448,7 +448,16 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
               visibility: leftCollapsed ? 'hidden' : undefined,
             }}
           >
-            <FocusTimer onStart={handleSessionStart} onTimerStart={handleTimerStart} />
+            <FocusTimer
+              // key=classroomId forces a fresh FocusTimer instance whenever
+              // the user moves to a different classroom — the unmount cleanup
+              // closes any in-flight focus_history record before the new
+              // instance starts. See docs/focus-history.md.
+              key={classroomId}
+              classroomId={classroomId}
+              onStart={handleSessionStart}
+              onTimerStart={handleTimerStart}
+            />
           </div>
         </div>
 
