@@ -25,6 +25,7 @@ import devAuthRoutes from './routes/devAuthRoutes';
 import userRoutes from './routes/userRoutes';
 import buildingRoutes from './routes/buildingRoutes';
 import profileRoutes from './routes/profileRoutes';
+import focusHistoryRoutes from './routes/focusHistoryRoutes';
 
 // Routes
 app.get('/api/test', (req: Request, res: Response) => {
@@ -35,6 +36,7 @@ app.use('/api/dev/auth', devAuthRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/buildings', buildingRoutes);
 app.use('/api/profile', profileRoutes);
+app.use('/api/focus-history', focusHistoryRoutes);
 
 // Global Error Handler Middleware
 // Must be placed after all routes

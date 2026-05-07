@@ -11,8 +11,12 @@ import ProtectedRoute from './components/ProtectedRoute';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthProvider } from './context/AuthContext';
 import { CurrentRoomProvider } from './context/CurrentRoomContext';
+import { HeaderSlotProvider } from './context/HeaderSlotProvider';
+import { useCurrentRoom } from './hooks/useCurrentRoom';
+import FocusRoomHost from './components/FocusRoomHost';
+import RefreshGuard from './components/RefreshGuard';
+import RoomRouteBinder from './components/RoomRouteBinder';
 import UsersExamplePage from './pages/UsersExamplePage';
-import FocusRoomPage from './pages/FocusRoomPage';
 import LoginPage from './pages/LoginPage';
 import DevLoginPage from './pages/DevLoginPage';
 import ProfileSetupPage from './pages/ProfileSetupPage';
@@ -43,35 +47,66 @@ const MapLayout = () => (
   </div>
 );
 
+// Sibling of <Routes>. Mounts FocusRoomHost as long as the user is a
+// member of a focus room — even when the active route is /profile, /, etc.
+// Visibility is toggled inside the Host via `visibility: hidden` based on
+// whether the URL points at /focus-room/:id. This is what lets the socket /
+// timer / chat survive cross-page navigation without snapshotting state.
+const FocusRoomHostMount = () => {
+  const { current } = useCurrentRoom();
+  if (!current) return null;
+  return (
+    <>
+      <FocusRoomHost
+        classroomId={current.classroomId}
+        classroom={current.classroom}
+        building={current.building}
+      />
+      {/* Themed F5/Cmd-R confirmation. Active only while the user is in
+          a room. The native beforeunload prompt inside FocusRoomHost
+          remains as a fallback for non-keyboard refresh paths. */}
+      <RefreshGuard />
+    </>
+  );
+};
+
 function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
         <CurrentRoomProvider>
-          <Toaster position="top-center" richColors closeButton />
-          <BrowserRouter>
-            <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/dev-login" element={<DevLoginPage />} />
+          <HeaderSlotProvider>
+            <Toaster position="top-center" richColors closeButton />
+            <BrowserRouter>
+              <Routes>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/dev-login" element={<DevLoginPage />} />
 
-              <Route element={<ProtectedRoute />}>
-                {/* Home uses MapLayout: Header + full-height map, no padding */}
-                <Route element={<MapLayout />}>
-                  <Route path="/" element={<CampusMap />} />
-                </Route>
+                <Route element={<ProtectedRoute />}>
+                  {/* Home uses MapLayout: Header + full-height map, no padding */}
+                  <Route element={<MapLayout />}>
+                    <Route path="/" element={<CampusMap />} />
+                  </Route>
 
-                {/* All other pages use the standard Layout */}
-                <Route path="/" element={<Layout />}>
-                  <Route path="study-room" element={<Home />} />
-                  <Route path="users-example" element={<UsersExamplePage />} />
-                  <Route path="focus-room" element={<FocusRoomPage />} />
-                  <Route path="focus-room/:classroomId" element={<FocusRoomPage />} />
-                  <Route path="profile" element={<ProfileSetupPage />} />
-                  <Route path="*" element={<Navigate to="/" replace />} />
+                  {/* All other pages use the standard Layout */}
+                  <Route path="/" element={<Layout />}>
+                    <Route path="study-room" element={<Home />} />
+                    <Route path="users-example" element={<UsersExamplePage />} />
+                    {/* Focus-room routes don't render UI directly — the binder
+                        only updates the global "active room" state. The actual
+                        room UI is provided by <FocusRoomHostMount /> below,
+                        which lives outside the route tree so it survives
+                        navigation between /profile, /, and /focus-room/:id. */}
+                    <Route path="focus-room" element={<RoomRouteBinder />} />
+                    <Route path="focus-room/:classroomId" element={<RoomRouteBinder />} />
+                    <Route path="profile" element={<ProfileSetupPage />} />
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Route>
                 </Route>
-              </Route>
-            </Routes>
-          </BrowserRouter>
+              </Routes>
+              <FocusRoomHostMount />
+            </BrowserRouter>
+          </HeaderSlotProvider>
         </CurrentRoomProvider>
       </AuthProvider>
     </ErrorBoundary>

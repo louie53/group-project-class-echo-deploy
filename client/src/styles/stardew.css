@@ -156,7 +156,7 @@
     var(--border) 88%,
     transparent 100%
   );
-  margin: 12px 0;
+  margin: 0px 0 8px 0px;
 }
 .sdv-divider::before,
 .sdv-divider::after {
@@ -228,7 +228,7 @@
   top: 6px;
   right: 8px;
   font-family: 'Press Start 2P', monospace;
-  font-size: 8px;
+  font-size: 6px;
   color: #4dff6e44;
 }
 .sdv-timer-text {
@@ -282,6 +282,16 @@
 }
 .sdv-mode-btn:active {
   transform: translate(1px, 2px);
+}
+/* Disabled while a focus_history record is in flight — see
+   docs/focus-history.md "UX 约束". Tooltip explains why. */
+.sdv-mode-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+  filter: grayscale(70%);
+}
+.sdv-mode-btn:disabled:active {
+  transform: none;
 }
 
 .sdv-mode-active {
@@ -359,7 +369,7 @@
 ════════════════════════════════════════════════════════════ */
 .sdv-section-title {
   font-family: 'Press Start 2P', monospace;
-  font-size: 11px;
+  font-size: 9px;
   color: var(--ink);
   text-align: center;
   margin-bottom: 12px;
@@ -555,7 +565,7 @@
   margin-top: 5px;
   cursor: pointer;
   font-family: 'Press Start 2P', monospace;
-  font-size: 10px;
+  font-size: 8px;
   color: var(--ink-light);
   user-select: none;
 }
@@ -612,7 +622,7 @@
   margin-bottom: 10px;
 }
 .sdv-cloud-icon {
-  font-size: 22px;
+  font-size: 18px;
   flex-shrink: 0;
   margin-top: 5px;
   image-rendering: pixelated;
@@ -623,7 +633,7 @@
 
 .sdv-mind-input {
   font-family: 'Press Start 2P', monospace;
-  font-size: 11px;
+  font-size: 9px;
   background: var(--parchment);
   border: 2px solid #a07838;
   border-radius: 2px;
