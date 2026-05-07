@@ -22,11 +22,7 @@ export interface CurrentRoomContextValue {
    * same classroomId merges new classroom/building data without churning
    * downstream effects.
    */
-  enterRoom: (
-    classroomId: string,
-    classroom?: ClassroomApi,
-    building?: Building
-  ) => void;
+  enterRoom: (classroomId: string, classroom?: ClassroomApi, building?: Building) => void;
   /** Clear the active room (Leave button, account replacement, logout). */
   leaveRoom: () => void;
 }

@@ -36,9 +36,7 @@ interface ApiEnvelope<T> {
   data: T;
 }
 
-export const createFocusHistory = async (
-  params: CreateParams
-): Promise<FocusHistoryRecord> => {
+export const createFocusHistory = async (params: CreateParams): Promise<FocusHistoryRecord> => {
   try {
     const response = await apiClient.post<unknown, ApiEnvelope<FocusHistoryRecord>>(
       '/focus-history',
@@ -55,10 +53,7 @@ export const createFocusHistory = async (
   }
 };
 
-export const closeFocusHistory = async (
-  id: string,
-  status: ClientCloseStatus
-): Promise<void> => {
+export const closeFocusHistory = async (id: string, status: ClientCloseStatus): Promise<void> => {
   try {
     await apiClient.patch(`/focus-history/${id}/close`, { status });
   } catch (error) {

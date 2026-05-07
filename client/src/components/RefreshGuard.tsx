@@ -58,15 +58,12 @@ const RefreshGuard = () => {
       aria-labelledby="refresh-confirm-title"
     >
       <div className="bg-[var(--bg-panel)] border-2 border-[var(--border)] rounded-md p-6 max-w-sm w-[90%] shadow-[4px_4px_0_0_var(--shadow)]">
-        <p
-          id="refresh-confirm-title"
-          className="font-semibold text-[var(--ink)] mb-2 text-base"
-        >
+        <p id="refresh-confirm-title" className="font-semibold text-[var(--ink)] mb-2 text-base">
           Refresh the page?
         </p>
         <p className="text-sm text-[var(--ink-light)] mb-5">
-          You'll be disconnected from the focus room and your timer will reset. Are you sure
-          you want to refresh?
+          You'll be disconnected from the focus room and your timer will reset. Are you sure you
+          want to refresh?
         </p>
         <div className="flex justify-end gap-2">
           <button

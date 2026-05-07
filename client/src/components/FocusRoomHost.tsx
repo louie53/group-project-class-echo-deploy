@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import {
-  ChevronLeft,
-  ChevronRight,
-  LogOut,
-  Maximize2,
-  Minimize2,
-  Users,
-} from './icons/PixelIcons';
+import { ChevronLeft, ChevronRight, LogOut, Maximize2, Minimize2, Users } from './icons/PixelIcons';
 
 import FocusTimer from './FocusTimer';
 import DynamicDisplay, { type SeatedCharacter } from './DynamicDisplay';

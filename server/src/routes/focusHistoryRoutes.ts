@@ -1,9 +1,6 @@
 import { Router } from 'express';
 
-import {
-  closeFocusHistory,
-  createFocusHistory,
-} from '../controllers/focusHistoryController';
+import { closeFocusHistory, createFocusHistory } from '../controllers/focusHistoryController';
 import { protect } from '../middleware/authMiddleware';
 
 const router = Router();

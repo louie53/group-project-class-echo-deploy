@@ -387,9 +387,7 @@ const seed = async (): Promise<void> => {
     await mongoose.disconnect();
     process.exit(1);
   }
-  const classroomIds = classrooms.map((c) =>
-    (c._id as Types.ObjectId | string).toString()
-  );
+  const classroomIds = classrooms.map((c) => (c._id as Types.ObjectId | string).toString());
 
   if (args.clear) {
     const deleted = await FocusHistory.deleteMany({ userId: args.userId });

@@ -123,12 +123,7 @@ export const closeFocusHistory = async (
       typeof requestedStatus !== 'string' ||
       !CLIENT_CLOSE_STATUSES.includes(requestedStatus as FocusHistoryStatus)
     ) {
-      return next(
-        new AppError(
-          `status must be one of: ${CLIENT_CLOSE_STATUSES.join(', ')}`,
-          400
-        )
-      );
+      return next(new AppError(`status must be one of: ${CLIENT_CLOSE_STATUSES.join(', ')}`, 400));
     }
     const status = requestedStatus as FocusHistoryStatus;
 
