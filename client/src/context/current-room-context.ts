@@ -2,28 +2,38 @@ import { createContext } from 'react';
 
 import type { Building, ClassroomApi } from '../types';
 
-export interface CurrentRoomSnapshot {
+export interface CurrentRoomState {
   classroomId: string;
-  /** Full classroom record from the API; lets the room page render the proper
-   *  title (Building — Room# Name) without depending on react-router state,
-   *  which is lost on refresh and on Header-button navigation. */
+  /**
+   * Full classroom record. In-memory only — survives in-tab navigation
+   * because FocusRoomHost stays mounted, but is lost on page refresh.
+   * Host falls back to "Room <id>" for the title in that case.
+   */
   classroom?: ClassroomApi;
-  /** Full building record (includes the map overlay geometry). Stored so the
-   *  page can offer back-to-map context if needed. */
+  /** Full building record. In-memory only, same lifecycle as `classroom`. */
   building?: Building;
-  /** Last seat the user occupied in this room. Sent to the server as
-   *  preferredSeatId when re-joining; if the seat is still free, the server
-   *  hands it back. Falls back silently to a random free seat. */
-  lastSeatId?: string;
 }
 
 export interface CurrentRoomContextValue {
-  currentRoom: CurrentRoomSnapshot | null;
-  setCurrentRoom: (room: CurrentRoomSnapshot) => void;
-  updateLastSeat: (seatId: string) => void;
-  clearCurrentRoom: () => void;
+  /** Identity of the room the user is currently a member of, or null. */
+  current: CurrentRoomState | null;
+  /**
+   * Mark the user as having joined a room. Idempotent: re-calling with the
+   * same classroomId merges new classroom/building data without churning
+   * downstream effects.
+   */
+  enterRoom: (
+    classroomId: string,
+    classroom?: ClassroomApi,
+    building?: Building
+  ) => void;
+  /** Clear the active room (Leave button, account replacement, logout). */
+  leaveRoom: () => void;
 }
 
 export const CurrentRoomContext = createContext<CurrentRoomContextValue | undefined>(undefined);
 
-export const CURRENT_ROOM_STORAGE_KEY = 'rushhours.currentRoom';
+// sessionStorage holds ONLY the classroomId. classroom/building are in-memory
+// because the Host stays mounted across page navigation; on a hard refresh
+// we fall back to displaying "Room <id>" until the user re-enters via the map.
+export const CURRENT_ROOM_STORAGE_KEY = 'rushhours.currentRoom.classroomId';

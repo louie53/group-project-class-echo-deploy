@@ -3,67 +3,71 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CURRENT_ROOM_STORAGE_KEY,
   CurrentRoomContext,
-  type CurrentRoomSnapshot,
+  type CurrentRoomState,
 } from './current-room-context';
 import { useAuth } from '../hooks/useAuth';
 import { logger } from '../utils/logger';
+import type { Building, ClassroomApi } from '../types';
 
-const readFromSession = (): CurrentRoomSnapshot | null => {
+const readClassroomIdFromSession = (): string | null => {
   try {
     const raw = sessionStorage.getItem(CURRENT_ROOM_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as CurrentRoomSnapshot;
-    if (!parsed || typeof parsed.classroomId !== 'string') return null;
-    return parsed;
+    if (!raw || typeof raw !== 'string') return null;
+    return raw;
   } catch (err) {
-    logger.warn('CurrentRoomProvider', 'Failed to parse stored room snapshot', err);
+    logger.warn('CurrentRoomProvider', 'Failed to read stored room id', err);
     return null;
   }
 };
 
 export const CurrentRoomProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Hydrate from sessionStorage so a hard refresh on /focus-room/:id keeps the
-  // record. sessionStorage is per-tab and clears when the tab closes, which
-  // matches the "closing the page = leaving the room" semantics.
-  const [currentRoom, setCurrentRoomState] = useState<CurrentRoomSnapshot | null>(() =>
-    readFromSession()
+  // Hydrate classroomId from sessionStorage so a hard refresh on a focus-room
+  // URL — or on /profile while still "in" a room — restores the membership.
+  // classroom/building are not persisted; they live in memory only and may
+  // be undefined post-refresh until the user re-enters via the map.
+  const [current, setCurrent] = useState<CurrentRoomState | null>(() => {
+    const id = readClassroomIdFromSession();
+    return id ? { classroomId: id } : null;
+  });
+
+  const enterRoom = useCallback(
+    (classroomId: string, classroom?: ClassroomApi, building?: Building) => {
+      setCurrent((prev) => {
+        // Same room: merge in any newer classroom/building hints from the
+        // caller without resetting state (so downstream effects keyed on
+        // classroomId don't re-fire spuriously).
+        if (prev && prev.classroomId === classroomId) {
+          return {
+            classroomId,
+            classroom: classroom ?? prev.classroom,
+            building: building ?? prev.building,
+          };
+        }
+        return { classroomId, classroom, building };
+      });
+    },
+    []
   );
 
-  const setCurrentRoom = useCallback((room: CurrentRoomSnapshot) => {
-    // Merge with the previous snapshot so partial updates (e.g. a fresh
-    // setCurrentRoom call from a page that does not know lastSeatId) do not
-    // wipe fields the user already accumulated.
-    setCurrentRoomState((prev) => {
-      if (prev && prev.classroomId === room.classroomId) {
-        return { ...prev, ...room };
-      }
-      return room;
-    });
+  const leaveRoom = useCallback(() => {
+    setCurrent(null);
   }, []);
 
-  const updateLastSeat = useCallback((seatId: string) => {
-    setCurrentRoomState((prev) => (prev ? { ...prev, lastSeatId: seatId } : prev));
-  }, []);
-
-  const clearCurrentRoom = useCallback(() => {
-    setCurrentRoomState(null);
-  }, []);
-
+  // Persist only the id. Sync writes mirror the in-memory state.
   useEffect(() => {
     try {
-      if (currentRoom) {
-        sessionStorage.setItem(CURRENT_ROOM_STORAGE_KEY, JSON.stringify(currentRoom));
+      if (current) {
+        sessionStorage.setItem(CURRENT_ROOM_STORAGE_KEY, current.classroomId);
       } else {
         sessionStorage.removeItem(CURRENT_ROOM_STORAGE_KEY);
       }
     } catch (err) {
-      logger.warn('CurrentRoomProvider', 'Failed to persist room snapshot', err);
+      logger.warn('CurrentRoomProvider', 'Failed to persist room id', err);
     }
-  }, [currentRoom]);
+  }, [current]);
 
-  // Clear the room snapshot when the user logs out. Tracked via a ref so we
-  // do not clear on the initial mount (when user may transiently be null
-  // while the session is being restored from the stored token).
+  // Clear on logout. Tracked via a ref so the initial null-user phase (during
+  // session restore) doesn't trip the clear.
   const { user, isLoading } = useAuth();
   const wasAuthenticatedRef = useRef(false);
   useEffect(() => {
@@ -74,16 +78,12 @@ export const CurrentRoomProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
     if (!wasAuthenticatedRef.current) return;
     wasAuthenticatedRef.current = false;
-    // Defer the setState so the effect body itself is synchronous, matching
-    // the project's react-hooks/set-state-in-effect lint rule.
-    const timer = window.setTimeout(() => clearCurrentRoom(), 0);
+    const timer = window.setTimeout(() => leaveRoom(), 0);
     return () => window.clearTimeout(timer);
-  }, [user, isLoading, clearCurrentRoom]);
+  }, [user, isLoading, leaveRoom]);
 
   return (
-    <CurrentRoomContext.Provider
-      value={{ currentRoom, setCurrentRoom, updateLastSeat, clearCurrentRoom }}
-    >
+    <CurrentRoomContext.Provider value={{ current, enterRoom, leaveRoom }}>
       {children}
     </CurrentRoomContext.Provider>
   );

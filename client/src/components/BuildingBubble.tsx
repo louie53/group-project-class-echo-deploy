@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import type { BubbleState } from '../hooks/useMapZoom';
 import type { Building, ClassroomApi } from '../types';
+import { useCurrentRoom } from '../hooks/useCurrentRoom';
 
 interface BuildingBubbleProps {
   activeBuilding: Building;
@@ -26,6 +27,7 @@ export default function BuildingBubble({
   onMouseLeave,
 }: BuildingBubbleProps) {
   const navigate = useNavigate();
+  const { enterRoom } = useCurrentRoom();
 
   return (
     <div
@@ -101,9 +103,13 @@ export default function BuildingBubble({
                   }
                   onClick={(e) => {
                     e.stopPropagation();
-                    navigate(`/focus-room/${room._id}`, {
-                      state: { classroom: room, building: activeBuilding },
-                    });
+                    // Hand the full classroom + building to the global Host
+                    // before navigating. The RoomRouteBinder will also call
+                    // enterRoom with the id alone (for deep-link / refresh
+                    // cases), and the merge logic preserves the richer data
+                    // we provide here.
+                    enterRoom(room._id, room, activeBuilding);
+                    navigate(`/focus-room/${room._id}`);
                   }}
                 >
                   <div
