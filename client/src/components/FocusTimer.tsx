@@ -225,7 +225,7 @@ const FocusTimer = ({ onStart, onTimerStart }: FocusTimerProps) => {
           </button>
         </div>
 
-        <div className="sdv-divider" />
+        {/* <div className="sdv-divider" /> */}
 
         {/* Start/Pause + Reset */}
         <div className="sdv-btn-grid">
