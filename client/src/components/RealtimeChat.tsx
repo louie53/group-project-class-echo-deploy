@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { MessageCircle, Send } from './icons/PixelIcons';
 import type { ChatMessage } from '../types/chatMessage';
 
@@ -10,13 +10,16 @@ interface RealtimeChatProps {
   onForceSend: () => void;
   onCancelPending: () => void;
   isSending: boolean;
+  isBlocked: boolean;
 }
 
 const formatTimestamp = (ts: string): string => {
   const date = new Date(ts);
+
   // 24-hour HH:MM in brackets to match the cartoon-game card aesthetic.
   const hh = String(date.getHours()).padStart(2, '0');
   const mm = String(date.getMinutes()).padStart(2, '0');
+
   return `[${hh}:${mm}]`;
 };
 
@@ -28,29 +31,74 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
   onForceSend,
   onCancelPending,
   isSending,
+  isBlocked,
 }) => {
   const [inputValue, setInputValue] = useState('');
+  const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  // clear input only when message is actually sent (not on warn)
+  // Clear input only after the submitted message is actually accepted
+  // and added to the chat messages.
   useEffect(() => {
-    if (!pendingMessage && !isSending) {
+    if (!submittedMessage) return;
+    if (pendingMessage) return;
+    if (isSending) return;
+
+    const wasAccepted = messages.some((message) => {
+      return (
+        message.userId === currentUserId &&
+        message.content === submittedMessage
+      );
+    });
+
+    if (wasAccepted) {
       setInputValue('');
+      setSubmittedMessage(null);
     }
-  }, [pendingMessage, isSending]);
+  }, [messages, submittedMessage, pendingMessage, isSending, currentUserId]);
+
+  const handleEditPendingMessage = useCallback(() => {
+    if (!pendingMessage) return;
+
+    setInputValue(pendingMessage.content);
+    setSubmittedMessage(null);
+    onCancelPending();
+  }, [pendingMessage, onCancelPending]);
+
+  // When the moderation UI is open, pressing Enter triggers Edit.
+  useEffect(() => {
+    if (!pendingMessage) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter') return;
+
+      e.preventDefault();
+      handleEditPendingMessage();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [pendingMessage, handleEditPendingMessage]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    // prevent sending while moderation warning/block UI is open
+    if (pendingMessage) return;
 
     const trimmed = inputValue.trim();
 
     // prevent sending while already sending
     if (!trimmed || isSending) return;
 
+    setSubmittedMessage(trimmed);
     onSendMessage(trimmed);
   };
 
@@ -83,7 +131,11 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
         {messages.length === 0 && (
           <div className="flex-1 flex flex-col items-center justify-center gap-2 text-[var(--ink-light)]">
             <MessageCircle size={28} className="opacity-40" />
-            <p className="font-['Press_Start_2P'] text-[10px] m-0">No messages yet</p>
+
+            <p className="font-['Press_Start_2P'] text-[10px] m-0">
+              No messages yet
+            </p>
+
             <p className="text-[10px] m-0">Say hi to your classmates!</p>
           </div>
         )}
@@ -109,16 +161,19 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
                 alt={`${msg.name}'s avatar`}
                 className="w-10 h-10 rounded-none object-cover flex-shrink-0 bg-[var(--bg)] border-2 border-[var(--border)] [image-rendering:pixelated]"
               />
+
               <div className="flex-1 min-w-0">
                 <div className="flex items-baseline gap-2 mb-0.5">
                   <span className="text-sm font-bold text-[var(--ink)] truncate">
                     {msg.name}
                     {isOwn && ' (You)'}
                   </span>
+
                   <span className="text-[11px] text-[var(--ink-light)] ml-auto shrink-0">
                     {formatTimestamp(msg.createdAt)}
                   </span>
                 </div>
+
                 <div className="text-sm text-[var(--ink)] break-words leading-snug">
                   {msg.content}
                 </div>
@@ -130,8 +185,8 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* 🔥 ADDED: Soft moderation warning UI */}
-      {pendingMessage && (
+      {/* Moderation UI */}
+      {pendingMessage && !isBlocked && (
         <div
           className="mx-3 mb-2 p-3 rounded-md border-2"
           style={{
@@ -152,7 +207,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
                   marginBottom: '6px',
                 }}
               >
-                Offensive message?
+                Inappropriate message?
               </div>
 
               <div
@@ -162,7 +217,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
                   marginBottom: '8px',
                 }}
               >
-                This message may be offensive. Do you still want to send it?
+                This message may be inappropriate. Press Enter to edit it, or click Send anyway to send it.
               </div>
 
               <div
@@ -180,13 +235,9 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
               </div>
 
               <div className="flex justify-end gap-2">
-                {/*  Edit button */}
                 <button
                   type="button"
-                  onClick={() => {
-                    setInputValue(pendingMessage.content);
-                    onCancelPending();
-                  }}
+                  onClick={handleEditPendingMessage}
                   style={{
                     padding: '6px 10px',
                     fontSize: '11px',
@@ -199,7 +250,6 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
                   Edit
                 </button>
 
-                {/* ADDED: Force send button */}
                 <button
                   type="button"
                   onClick={onForceSend}
@@ -223,6 +273,75 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
         </div>
       )}
 
+      {pendingMessage && isBlocked && (
+        <div
+          className="mx-3 mb-2 p-3 rounded-md border-2"
+          style={{
+            background: '#ffd7d7',
+            borderColor: '#b42318',
+            boxShadow: '2px 2px 0 var(--shadow)',
+          }}
+        >
+          <div className="flex gap-2 items-start">
+            <div style={{ fontSize: '16px' }}>⛔</div>
+
+            <div className="flex-1">
+              <div
+                style={{
+                  fontFamily: "'Press Start 2P', monospace",
+                  fontSize: '8px',
+                  color: 'var(--ink)',
+                  marginBottom: '6px',
+                }}
+              >
+                Message blocked
+              </div>
+
+              <div
+                style={{
+                  fontSize: '11px',
+                  color: 'var(--ink-light)',
+                  marginBottom: '8px',
+                }}
+              >
+                This message was blocked because it may be inappropriate. Press Enter to edit.
+              </div>
+
+              <div
+                style={{
+                  background: 'var(--bg-panel)',
+                  border: '2px solid #d92d20',
+                  padding: '6px',
+                  fontSize: '11px',
+                  color: 'var(--ink)',
+                  marginBottom: '8px',
+                  wordBreak: 'break-word',
+                }}
+              >
+                “{pendingMessage.content}”
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={handleEditPendingMessage}
+                  style={{
+                    padding: '6px 10px',
+                    fontSize: '11px',
+                    border: '2px solid var(--border)',
+                    background: 'var(--bg-panel)',
+                    boxShadow: '2px 2px 0 var(--shadow)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Edit
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Input */}
       <form
         onSubmit={handleSubmit}
@@ -232,13 +351,14 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
           type="text"
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
+          disabled={isSending || !!pendingMessage}
           placeholder="Type a message..."
-          className="flex-1 px-3 py-2 rounded-md border-2 border-[var(--border)] text-sm text-[var(--ink)] outline-none focus:ring-2 focus:ring-[var(--gold-mid)] transition-shadow bg-[var(--bg)]"
+          className="flex-1 px-3 py-2 rounded-md border-2 border-[var(--border)] text-sm text-[var(--ink)] outline-none focus:ring-2 focus:ring-[var(--gold-mid)] transition-shadow bg-[var(--bg)] disabled:opacity-60 disabled:cursor-not-allowed"
         />
 
         <button
           type="submit"
-          disabled={!inputValue.trim()}
+          disabled={!inputValue.trim() || isSending || !!pendingMessage}
           className="flex items-center justify-center w-9 h-9 bg-[var(--gold-mid)] text-white rounded-md cursor-pointer border-2 border-[var(--shadow)] shadow-[2px_2px_0_0_var(--shadow)] hover:bg-[var(--gold-lo)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0_0_var(--shadow)] transition-[transform,box-shadow,background-color] duration-75 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none disabled:translate-x-0 disabled:translate-y-0"
         >
           <Send size={16} />

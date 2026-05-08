@@ -76,7 +76,11 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
           `Blocked message from user ${user._id} in classroom ${classroomId}`
         );
 
-        socket.emit('chat:block');
+        socket.emit('chat:block', {
+          payload: {
+            content: safeContent,
+          },
+        });
 
         return;
       }
