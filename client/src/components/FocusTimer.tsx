@@ -176,7 +176,7 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
         // Timer ran to zero — close as 'completed' and surface a chime
         // + toast so the user knows. UI then unlocks (mode toggle, edit,
         // Start) so they can start a new session if they want. See
-        // docs/focus-history.md "倒计时归零行为".
+        // docs/focus-history.md for the countdown-zero behavior.
         finalizeRecord('completed');
         playChime();
         const isFocus = modeRef.current === 'focus';

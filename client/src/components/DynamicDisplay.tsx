@@ -5,8 +5,8 @@
 // module — disable the rule for clarity.
 /* eslint-disable react-refresh/only-export-components */
 import { useRef, useCallback, useState, useEffect } from 'react';
-import focusRoomBg from '../assets/focus-room/focus_room_bg.png';
 import type { CharacterSprite } from '../constants/characterSprites';
+import { ROOM_SCENES, type SceneId } from '../constants/roomScenes';
 
 interface DynamicDisplayProps {
   /**
@@ -22,6 +22,11 @@ interface DynamicDisplayProps {
   onSeatClick?: (seatId: string) => void;
   /** Seat the local user is moving to; renders a spinner there until cleared. */
   pendingSeatId?: string | null;
+  /**
+   * Selects which background image to render. Defaults to the lecture-hall
+   * 'classroom' scene so existing call sites keep working unchanged.
+   */
+  sceneId?: SceneId;
 }
 
 export interface Seat {
@@ -362,7 +367,9 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({
   seatedCharacters,
   onSeatClick,
   pendingSeatId,
+  sceneId = 'classroom',
 }) => {
+  const bg = ROOM_SCENES[sceneId].bg;
   const containerRef = useRef<HTMLDivElement>(null);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties>({});
   const [overlayWidth, setOverlayWidth] = useState(0);
@@ -457,7 +464,7 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({
         onClick={handleClick}
       >
         <img
-          src={focusRoomBg}
+          src={bg}
           alt="Classroom"
           className="w-full h-full object-contain pointer-events-none"
         />

@@ -12,6 +12,7 @@ dotenv.config();
 
 import Building from './models/Building';
 import Classroom from './models/Classroom';
+import type { RoomType } from './types/classroom';
 
 // ─────────────────────────────────────────────────────────────
 // Reference data (mirrors CampusMap.tsx BUILDINGS array)
@@ -22,7 +23,7 @@ interface RoomSeed {
   roomNumber: string;
   name: string;
   floor: number;
-  roomType: 'lecture_hall' | 'tutorial' | 'lab' | 'seminar' | 'studio' | 'other';
+  roomType: RoomType;
   capacity: number;
 }
 
@@ -37,7 +38,7 @@ const SEED_DATA: BuildingSeed[] = [
     code: 'CLOCK_TOWER',
     name: '105 Clock Tower',
     rooms: [
-      { roomNumber: '101', name: '105-101', floor: 1, roomType: 'lecture_hall', capacity: 200 },
+      { roomNumber: '101', name: '105-101', floor: 1, roomType: 'study_space', capacity: 200 },
       { roomNumber: '102', name: '105-102', floor: 1, roomType: 'tutorial', capacity: 30 },
       { roomNumber: '201', name: '105-201', floor: 2, roomType: 'seminar', capacity: 40 },
       { roomNumber: '202', name: '105-202', floor: 2, roomType: 'other', capacity: 100 },

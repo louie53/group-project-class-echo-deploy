@@ -1,6 +1,13 @@
 import { Types } from 'mongoose';
 
-export type RoomType = 'lecture_hall' | 'tutorial' | 'lab' | 'seminar' | 'studio' | 'other';
+export type RoomType =
+  | 'lecture_hall'
+  | 'tutorial'
+  | 'lab'
+  | 'seminar'
+  | 'studio'
+  | 'study_space'
+  | 'other';
 
 export interface ClassroomType {
   building: Types.ObjectId;

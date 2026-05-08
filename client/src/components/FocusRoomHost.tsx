@@ -8,6 +8,7 @@ import DynamicDisplay, { type SeatedCharacter } from './DynamicDisplay';
 import RealtimeChat from './RealtimeChat';
 import { HEADER_HEIGHT_COMPACT } from './Header';
 import { DEFAULT_CHARACTER_ID, findCharacterSprite } from '../constants/characterSprites';
+import { sceneIdFromRoomType } from '../constants/roomScenes';
 import { useFocusRoomSocket } from '../hooks/useFocusRoomSocket';
 import type {
   FocusRoomMember,
@@ -467,6 +468,7 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
             seatedCharacters={seatedCharacters}
             onSeatClick={handleSeatClick}
             pendingSeatId={pendingSeatId}
+            sceneId={sceneIdFromRoomType(classroom?.roomType)}
           />
 
           {focusMode && (
