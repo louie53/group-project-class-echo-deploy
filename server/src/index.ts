@@ -27,6 +27,7 @@ import buildingRoutes from './routes/buildingRoutes';
 import classroomRoutes from './routes/classroomRoutes';
 import profileRoutes from './routes/profileRoutes';
 import focusHistoryRoutes from './routes/focusHistoryRoutes';
+import chatAdminRoutes from './routes/chatAdminRoutes';
 
 // Routes
 app.get('/api/test', (req: Request, res: Response) => {
@@ -39,6 +40,7 @@ app.use('/api/buildings', buildingRoutes);
 app.use('/api/classrooms', classroomRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/focus-history', focusHistoryRoutes);
+app.use('/api/admin/chat-summary', chatAdminRoutes);
 
 // Global Error Handler Middleware
 // Must be placed after all routes

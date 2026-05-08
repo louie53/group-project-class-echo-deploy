@@ -20,6 +20,7 @@ import UsersExamplePage from './pages/UsersExamplePage';
 import LoginPage from './pages/LoginPage';
 import DevLoginPage from './pages/DevLoginPage';
 import ProfileSetupPage from './pages/ProfileSetupPage';
+import ChatSummaryPage from './pages/ChatSummaryPage';
 
 // Temporary placeholders until we create the actual pages
 const Home = () => (
@@ -100,6 +101,7 @@ function App() {
                     <Route path="focus-room" element={<RoomRouteBinder />} />
                     <Route path="focus-room/:classroomId" element={<RoomRouteBinder />} />
                     <Route path="profile" element={<ProfileSetupPage />} />
+                    <Route path="chat-summary" element={<ChatSummaryPage />} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Route>
                 </Route>
