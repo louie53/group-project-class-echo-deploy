@@ -3,7 +3,7 @@ import type { Socket } from 'socket.io-client';
 import type { ChatMessage } from '../types/chatMessage';
 import { logger } from '../utils/logger';
 
-export const useChat = (socket: Socket | null) => {
+export const useChat = (socket: Socket | null, classroomId?: string) => {
   // console.log(socket);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
@@ -13,9 +13,15 @@ export const useChat = (socket: Socket | null) => {
   }>(null);
 
   const [isSending, setIsSending] = useState(false);
-
-  // Used by UI to determine whether the pending message was blocked
   const [isBlocked, setIsBlocked] = useState(false);
+
+  // Reset chat state when classroom changes
+    useEffect(() => {
+    setMessages([]);
+    setPendingMessage(null);
+    setIsBlocked(false);
+    setIsSending(false);
+  }, [classroomId]);
 
   useEffect(() => {
     if (!socket) {

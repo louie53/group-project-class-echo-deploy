@@ -1,8 +1,9 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react';
 import { MessageCircle, Send } from './icons/PixelIcons';
 import type { ChatMessage } from '../types/chatMessage';
 
 interface RealtimeChatProps {
+  classroomId: string;
   messages: ChatMessage[];
   onSendMessage: (content: string) => void;
   currentUserId: string;
@@ -24,6 +25,7 @@ const formatTimestamp = (ts: string): string => {
 };
 
 const RealtimeChat: React.FC<RealtimeChatProps> = ({
+  classroomId,
   messages,
   onSendMessage,
   currentUserId,
@@ -35,11 +37,27 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
 }) => {
   const [inputValue, setInputValue] = useState('');
   const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
+  const [visibleMessages, setVisibleMessages] = useState<ChatMessage[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const staleMessagesRef = useRef<ChatMessage[] | null>(null);
+
+    useLayoutEffect(() => {
+    staleMessagesRef.current = messages;
+    setVisibleMessages([]);
+    setInputValue('');
+    setSubmittedMessage(null);
+  }, [classroomId]);
+
+  useEffect(() => {
+    if (staleMessagesRef.current === messages) return;
+
+    staleMessagesRef.current = null;
+    setVisibleMessages(messages);
+  }, [messages]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [visibleMessages]);
 
   // Clear input only after the submitted message is actually accepted
   // and added to the chat messages.
@@ -128,7 +146,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
     >
       {/* Messages */}
       <div className="flex-1 overflow-y-auto pt-3.5 px-3 pb-3 flex flex-col gap-2">
-        {messages.length === 0 && (
+        {visibleMessages.length === 0 && (
           <div className="flex-1 flex flex-col items-center justify-center gap-2 text-[var(--ink-light)]">
             <MessageCircle size={28} className="opacity-40" />
 
@@ -140,7 +158,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
           </div>
         )}
 
-        {messages.map((msg, index) => {
+        {visibleMessages.map((msg, index) => {
           const isOwn = msg.userId === currentUserId;
 
           // Card-style row: avatar on the left, name + timestamp on the
