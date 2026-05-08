@@ -82,7 +82,6 @@ function secsToDisplay(secs: number): string {
   return `${m}:${s}`;
 }
 
-
 /** Build room status from current arrays — only display=true items are included. */
 function buildStatus(objs: NoteItem[], notes: NoteItem[]): FocusRoomMemberStatus {
   const visibleObjs = objs.filter((o) => o.display && o.text.trim());
