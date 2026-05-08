@@ -112,13 +112,13 @@ const SEED_DATA: BuildingSeed[] = [
   },
   {
     code: 'BUSINESS',
-    name: 'OGGB Business School',
+    name: '260 OGGB Business School',
     rooms: [
-      { roomNumber: 'G01', name: 'OGGB-G01', floor: 0, roomType: 'lab', capacity: 60 },
-      { roomNumber: 'G02', name: 'OGGB-G02', floor: 0, roomType: 'lecture_hall', capacity: 80 },
-      { roomNumber: '101', name: 'OGGB-101', floor: 1, roomType: 'lab', capacity: 40 },
-      { roomNumber: '201', name: 'OGGB-201', floor: 2, roomType: 'seminar', capacity: 20 },
-      { roomNumber: '202', name: 'OGGB-202', floor: 2, roomType: 'other', capacity: 50 },
+      { roomNumber: 'G01', name: '260-G01', floor: 0, roomType: 'lab', capacity: 60 },
+      { roomNumber: 'G02', name: '260-G02', floor: 0, roomType: 'lecture_hall', capacity: 80 },
+      { roomNumber: '101', name: '260-101', floor: 1, roomType: 'lab', capacity: 40 },
+      { roomNumber: '201', name: '260-201', floor: 2, roomType: 'seminar', capacity: 20 },
+      { roomNumber: '202', name: '260-202', floor: 2, roomType: 'other', capacity: 50 },
     ],
   },
 ];
