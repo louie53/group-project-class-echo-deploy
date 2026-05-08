@@ -1,4 +1,8 @@
-export interface FocusRoomMemberProfile {
+// Display fields used to render a member's character. Resolved on demand from
+// GET /users/by-ids — never stored on the FocusRoomMember itself, so a profile
+// edit propagates to the room without needing the user to rejoin.
+export interface RoomUserProfile {
+  _id: string;
   name: string;
   avatar: string;
   nationality: string;
@@ -15,8 +19,11 @@ export interface FocusRoomMember {
   userId: string;
   socketId: string;
   seatId: string;
-  profile: FocusRoomMemberProfile;
   status: FocusRoomMemberStatus;
+}
+
+export interface UserProfileUpdatedPayload {
+  userId: string;
 }
 
 export interface RoomStatePayload {

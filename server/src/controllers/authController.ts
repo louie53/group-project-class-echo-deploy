@@ -1,8 +1,12 @@
 import { NextFunction, Request, Response } from 'express';
 
+import type { Server as SocketIOServer } from 'socket.io';
+
 import User, { IUser } from '../models/User';
 import { issueEmailOtp, verifyEmailOtpCode } from '../services/emailAuthService';
 import { verifyGoogleIdToken } from '../services/googleAuthService';
+import { classroomBroadcastName, findCurrentClassroom, getUserSocket } from '../sockets/roomState';
+import { FOCUS_ROOM_NAMESPACE } from '../sockets/socketAuth';
 import { AppError } from '../utils/AppError';
 import { getDisplayNameFromEmail, isValidEmail, normalizeEmail } from '../utils/auth';
 import { signJwt } from '../utils/jwt';
@@ -81,18 +85,30 @@ const ensureSingleUserForGoogleIdentity = async (
   return userByEmail ?? userByGoogle;
 };
 
-const buildUserFromEmail = (email: string): Partial<IUser> => ({
-  email: normalizeEmail(email),
-  name: getDisplayNameFromEmail(email),
-  role: 'student',
-  providers: {
-    emailOtp: {
-      enabled: true,
-      linkedAt: new Date(),
+const buildUserFromEmail = (email: string): Partial<IUser> => {
+  const displayName = getDisplayNameFromEmail(email);
+
+  return {
+    email: normalizeEmail(email),
+    name: displayName,
+    role: 'student',
+    profile: {
+      displayName,
+      privacy: {
+        nicknameVisible: true,
+        nationalityVisible: true,
+        majorVisible: true,
+      },
     },
-  },
-  lastLoginAt: new Date(),
-});
+    providers: {
+      emailOtp: {
+        enabled: true,
+        linkedAt: new Date(),
+      },
+    },
+    lastLoginAt: new Date(),
+  };
+};
 
 const ensureProvidersShape = (user: IUser): void => {
   user.providers = user.providers ?? {
@@ -101,6 +117,30 @@ const ensureProvidersShape = (user: IUser): void => {
 
   user.providers.emailOtp = user.providers.emailOtp ?? {
     enabled: false,
+  };
+};
+
+// See docs/user-schema-convention.md. Top-level user fields are the immutable
+// origin layer (written by signup); profile.* is the mutable user-edit layer
+// (written by the Comsol page). Downstream consumers like the focus room
+// socket read from profile.* first, so make sure it exists for every user
+// who has ever logged in — including legacy docs created before the profile
+// sub-document existed.
+const ensureProfileShape = (user: IUser): void => {
+  if (user.profile) {
+    return;
+  }
+
+  user.profile = {
+    displayName: user.name,
+    major: user.major,
+    countryCode: undefined,
+    classroomAvatar: user.roomAvatarUrl,
+    privacy: {
+      nicknameVisible: true,
+      nationalityVisible: true,
+      majorVisible: true,
+    },
   };
 };
 
@@ -183,6 +223,7 @@ export const verifyEmailAuth = async (
       user = await User.create(buildUserFromEmail(normalizedEmail));
     } else {
       ensureProvidersShape(user);
+      ensureProfileShape(user);
       linkEmailOtpProvider(user);
       user.lastLoginAt = new Date();
       await user.save();
@@ -219,6 +260,14 @@ export const authenticateWithGoogle = async (
         email: normalizeEmail(googleProfile.email),
         avatar: googleProfile.avatar,
         role: 'student',
+        profile: {
+          displayName: googleProfile.name,
+          privacy: {
+            nicknameVisible: true,
+            nationalityVisible: true,
+            majorVisible: true,
+          },
+        },
         providers: {
           emailOtp: {
             enabled: false,
@@ -232,6 +281,7 @@ export const authenticateWithGoogle = async (
       });
     } else {
       ensureProvidersShape(user);
+      ensureProfileShape(user);
       linkGoogleProvider(user, googleProfile.googleId);
       user.email = normalizeEmail(googleProfile.email);
       user.name = user.name || googleProfile.name;
@@ -315,11 +365,7 @@ export const updateCurrentUser = async (
       }
 
       if (hasOwn(profile, 'classroomAvatar')) {
-        const classroomAvatar = normalizeOptionalString(profile.classroomAvatar);
-        req.user.profile.classroomAvatar = classroomAvatar;
-        // Keep legacy focus-room field in sync until all socket/profile flows
-        // read the nested profile.classroomAvatar value directly.
-        req.user.roomAvatarUrl = classroomAvatar;
+        req.user.profile.classroomAvatar = normalizeOptionalString(profile.classroomAvatar);
       }
 
       if (hasOwn(profile, 'countryCode')) {
@@ -352,6 +398,25 @@ export const updateCurrentUser = async (
       success: true,
       data: req.user,
     });
+
+    // Notify the user's classroom (if they are currently in one) that their
+    // profile changed. The event payload deliberately carries only userId —
+    // listeners refetch from GET /users/by-ids so the DB stays the single
+    // source of truth and there is no chance of the broadcast and the REST
+    // endpoint disagreeing.
+    const userId = req.user._id.toString();
+    const io = req.app.get('io') as SocketIOServer | undefined;
+    const socketId = getUserSocket(userId);
+    if (io && socketId) {
+      const focusNs = io.of(FOCUS_ROOM_NAMESPACE);
+      const userSocket = focusNs.sockets.get(socketId);
+      if (userSocket) {
+        const classroomId = findCurrentClassroom(userSocket);
+        if (classroomId) {
+          focusNs.to(classroomBroadcastName(classroomId)).emit('user:profile-updated', { userId });
+        }
+      }
+    }
   } catch (error) {
     logger.error('authController -> updateCurrentUser', 'Failed to update current user', error);
     next(error);

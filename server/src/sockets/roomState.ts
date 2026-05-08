@@ -1,14 +1,6 @@
 import { Socket } from 'socket.io';
 import { SEAT_IDS } from './seats';
 
-export interface MemberProfile {
-  name: string;
-  avatar: string;
-  nationality: string;
-  major: string;
-  roomAvatarUrl: string;
-}
-
 /** Dynamic per-session state (cleared on reconnect, owned by FocusTimer flow). */
 export interface MemberStatus {
   goal: string;
@@ -17,11 +9,13 @@ export interface MemberStatus {
 
 export const EMPTY_MEMBER_STATUS: MemberStatus = { goal: '', thoughts: [] };
 
+// Members hold no profile snapshot — clients fetch the latest profile via
+// GET /users/by-ids whenever members change or a user:profile-updated event
+// arrives. The DB stays the single source of truth for profile data.
 export interface Member {
   userId: string;
   socketId: string;
   seatId: string;
-  profile: MemberProfile;
   status: MemberStatus;
 }
 

@@ -126,11 +126,13 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  /* Top padding matches RealtimeChat's pt-3.5 so left/right panel content
+     starts on the same horizontal line. */
   padding: 14px 12px 10px;
   overflow-y: auto;
 }
 .sdv-body::-webkit-scrollbar {
-  width: 6px;
+  width: 2px;
 }
 .sdv-body::-webkit-scrollbar-track {
   background: #e8d898;
@@ -154,7 +156,7 @@
     var(--border) 88%,
     transparent 100%
   );
-  margin: 12px 0;
+  margin: 0px 0 8px 0px;
 }
 .sdv-divider::before,
 .sdv-divider::after {
@@ -226,7 +228,7 @@
   top: 6px;
   right: 8px;
   font-family: 'Press Start 2P', monospace;
-  font-size: 8px;
+  font-size: 6px;
   color: #4dff6e44;
 }
 .sdv-timer-text {
@@ -280,6 +282,16 @@
 }
 .sdv-mode-btn:active {
   transform: translate(1px, 2px);
+}
+/* Disabled while a focus_history record is in flight — see
+   docs/focus-history.md "UX 约束". Tooltip explains why. */
+.sdv-mode-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+  filter: grayscale(70%);
+}
+.sdv-mode-btn:disabled:active {
+  transform: none;
 }
 
 .sdv-mode-active {
@@ -357,7 +369,7 @@
 ════════════════════════════════════════════════════════════ */
 .sdv-section-title {
   font-family: 'Press Start 2P', monospace;
-  font-size: 11px;
+  font-size: 9px;
   color: var(--ink);
   text-align: center;
   margin-bottom: 12px;
@@ -553,16 +565,51 @@
   margin-top: 5px;
   cursor: pointer;
   font-family: 'Press Start 2P', monospace;
-  font-size: 7px;
+  font-size: 8px;
   color: var(--ink-light);
   user-select: none;
 }
 .sdv-display-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
   width: 14px;
   height: 14px;
+  border: 2px solid #a07838;
+  border-radius: 2px;
+  background: #fff8e8;
   cursor: pointer;
-  accent-color: var(--green-dark);
   flex-shrink: 0;
+  position: relative;
+  margin: 0;
+  box-shadow:
+    inset 1px 1px 0 #fff,
+    inset -1px -1px 0 #c8a050;
+  image-rendering: pixelated;
+  transition:
+    background 0.08s,
+    border-color 0.08s;
+}
+.sdv-display-checkbox:hover {
+  background: #eafbe8;
+  border-color: #2e7d32;
+}
+.sdv-display-checkbox:checked {
+  background: #c8f0c0;
+  border-color: #2e7d32;
+}
+.sdv-display-checkbox:checked::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  width: 4px;
+  height: 2px;
+  background: #2e7d32;
+  box-shadow:
+    2px 2px 0 #2e7d32,
+    4px 0 0 #2e7d32,
+    4px -2px 0 #2e7d32,
+    6px -4px 0 #2e7d32;
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -575,7 +622,7 @@
   margin-bottom: 10px;
 }
 .sdv-cloud-icon {
-  font-size: 22px;
+  font-size: 18px;
   flex-shrink: 0;
   margin-top: 5px;
   image-rendering: pixelated;
@@ -586,7 +633,7 @@
 
 .sdv-mind-input {
   font-family: 'Press Start 2P', monospace;
-  font-size: 7px;
+  font-size: 9px;
   background: var(--parchment);
   border: 2px solid #a07838;
   border-radius: 2px;
@@ -595,7 +642,7 @@
   outline: none;
   width: 100%;
   resize: none;
-  line-height: 1.7;
+  line-height: 1.6;
   box-shadow:
     inset 1px 1px 0 #fff8e0,
     inset -1px -1px 0 #c8a050;

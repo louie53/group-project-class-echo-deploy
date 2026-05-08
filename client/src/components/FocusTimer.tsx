@@ -1,9 +1,63 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 import type { FocusRoomMemberStatus } from '../types/focusRoomSocket';
+import {
+  closeFocusHistory,
+  createFocusHistory,
+  type ClientCloseStatus,
+} from '../services/focusHistoryClient';
 import '../styles/stardew.css';
 
+// Two short pixel-style beeps via the Web Audio API. Avoids shipping an
+// audio file for a one-off sound. Wrapped in try/catch so a blocked
+// AudioContext (older browsers, autoplay policies before user gesture)
+// doesn't take the rest of the timer-zero handling down with it.
+const playChime = (): void => {
+  try {
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const beep = (startOffset: number, freq: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      // Quick attack + decay envelope so it sounds like a chime rather
+      // than a held tone.
+      const t0 = ctx.currentTime + startOffset;
+      gain.gain.setValueAtTime(0, t0);
+      gain.gain.linearRampToValueAtTime(0.18, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.4);
+    };
+    beep(0, 880); // A5
+    beep(0.18, 1175); // D6
+    // Free the context after the second beep finishes.
+    window.setTimeout(() => void ctx.close(), 800);
+  } catch {
+    // Audio is a nice-to-have; never block on it.
+  }
+};
+
 interface FocusTimerProps {
+  /**
+   * Classroom this timer's focus_history records get tagged with. The
+   * FocusRoomHost passes the same value as React `key`, so a classroom
+   * switch remounts FocusTimer and our unmount cleanup closes any
+   * in-flight record. See docs/focus-history.md.
+   */
+  classroomId: string;
   onStart: (payload: FocusRoomMemberStatus) => void;
+  /**
+   * Fires when the user clicks the Start button (both fresh start and resume
+   * from pause). Lets the parent react to the user committing to focus mode,
+   * e.g. to slide the timer panel out of the way.
+   */
+  onTimerStart?: () => void;
 }
 
 type NoteItem = { text: string; display: boolean };
@@ -13,9 +67,13 @@ const DEFAULT_FOCUS = 25 * 60;
 const DEFAULT_BREAK = 5 * 60;
 const MAX_CHARS = 100;
 
-const EMPTY_ITEMS = (): NoteItem[] => [
-  { text: '', display: false },
-  { text: '', display: false },
+// Default `display: true` — users opt out, not in. The Show toggle only gates
+// what appears above the character; empty text is filtered out by buildStatus
+// regardless, so a checked-but-empty row doesn't leak anything.
+const EMPTY_OBJECTIVES = (): NoteItem[] => [{ text: '', display: true }];
+const EMPTY_MIND_NOTES = (): NoteItem[] => [
+  { text: '', display: true },
+  { text: '', display: true },
 ];
 
 function secsToDisplay(secs: number): string {
@@ -46,7 +104,7 @@ function buildStatus(objs: NoteItem[], notes: NoteItem[]): FocusRoomMemberStatus
   };
 }
 
-const FocusTimer = ({ onStart }: FocusTimerProps) => {
+const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => {
   // ── Timer state ──────────────────────────────────────────────
   const [mode, setMode] = useState<'focus' | 'break'>('focus');
   const [isRunning, setIsRunning] = useState(false);
@@ -55,17 +113,58 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
   const [inputVal, setInputVal] = useState('');
 
   // ── Note state ───────────────────────────────────────────────
-  const [objectives, setObjectives] = useState<NoteItem[]>(EMPTY_ITEMS);
-  const [mindNotes, setMindNotes] = useState<NoteItem[]>(EMPTY_ITEMS);
-  // ── Image fallback via React state — avoid direct DOM manipulation ──
-  const [imgFailed, setImgFailed] = useState(false);
+  const [objectives, setObjectives] = useState<NoteItem[]>(EMPTY_OBJECTIVES);
+  const [mindNotes, setMindNotes] = useState<NoteItem[]>(EMPTY_MIND_NOTES);
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onStartRef = useRef(onStart);
   useEffect(() => {
     onStartRef.current = onStart;
   }, [onStart]);
+  const onTimerStartRef = useRef(onTimerStart);
+  useEffect(() => {
+    onTimerStartRef.current = onTimerStart;
+  }, [onTimerStart]);
+
+  // ── focus_history bookkeeping ────────────────────────────────
+  // Holds the in-flight record id between Fresh Start and the next close.
+  // Lives in a ref so async callbacks (create.then, intervals) don't
+  // capture stale values. See docs/focus-history.md for the full
+  // Fresh-Start-vs-Resume rule.
+  const recordIdRef = useRef<string | null>(null);
+  // Render-driving mirror of `recordIdRef !== null`. Drives the
+  // mode-toggle disabled UI per the doc's UX constraint.
+  const [hasOpenRecord, setHasOpenRecord] = useState(false);
+
+  // Idempotent close + clear. Safe to call when no record is in flight.
+  const finalizeRecord = (status: ClientCloseStatus) => {
+    const id = recordIdRef.current;
+    if (!id) return;
+    recordIdRef.current = null;
+    setHasOpenRecord(false);
+    void closeFocusHistory(id, status);
+  };
+
+  // Unmount cleanup catches the "user truly leaves the room" path:
+  //   leaveRoom() → host unmounts → FocusTimer unmounts.
+  // Also catches classroom switches because FocusRoomHost passes
+  // classroomId as React key. Server-side socket disconnect is the
+  // independent backstop; both are idempotent on the same record.
+  useEffect(
+    () => () => {
+      finalizeRecord('left_room');
+    },
+    []
+  );
+
+  // Mode is read inside the interval below to pick the right toast text.
+  // The UX prevents mode changes mid-run, so a closure-captured value
+  // would actually be correct — but using a ref keeps eslint happy
+  // without re-creating the interval on mode changes.
+  const modeRef = useRef(mode);
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
 
   // ── Timer tick ───────────────────────────────────────────────
   useEffect(() => {
@@ -88,6 +187,18 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
       if (hitZero) {
         clearInterval(intervalRef.current!);
         setIsRunning(false);
+        // Timer ran to zero — close as 'completed' and surface a chime
+        // + toast so the user knows. UI then unlocks (mode toggle, edit,
+        // Start) so they can start a new session if they want. See
+        // docs/focus-history.md "倒计时归零行为".
+        finalizeRecord('completed');
+        playChime();
+        const isFocus = modeRef.current === 'focus';
+        toast.success(isFocus ? 'Focus session done!' : 'Break time over!', {
+          description: isFocus
+            ? 'Take a break, or start another focus session.'
+            : 'Ready for another focus session?',
+        });
       }
     }, 1000);
     return () => {
@@ -95,72 +206,95 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
     };
   }, [isRunning]);
 
-  // ── Broadcast helpers ────────────────────────────────────────
-  /** Immediate emit — used for Display toggles and Start button. */
-  const broadcastNow = useCallback((objs: NoteItem[], notes: NoteItem[]) => {
-    onStartRef.current(buildStatus(objs, notes));
-  }, []);
-
-  /** Debounced emit — used while the user is still typing. */
-  const broadcastDebounced = useCallback((objs: NoteItem[], notes: NoteItem[]) => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      onStartRef.current(buildStatus(objs, notes));
-    }, 600);
-  }, []);
-
-  // ── Objective handlers ───────────────────────────────────────
+  // ── Note handlers ────────────────────────────────────────────
+  // Pure local-state updates. Status is pushed to the room only on Start
+  // (see handleStartPause); typing and toggling Show do NOT broadcast.
   const handleObjectiveText = (idx: number, val: string) => {
-    const next = objectives.map((o, i) =>
-      i === idx ? { ...o, text: val.slice(0, MAX_CHARS) } : o
+    setObjectives((prev) =>
+      prev.map((o, i) => (i === idx ? { ...o, text: val.slice(0, MAX_CHARS) } : o))
     );
-    setObjectives(next);
-    if (next[idx].display) broadcastDebounced(next, mindNotes);
   };
 
   const handleObjectiveDisplay = (idx: number) => {
-    const next = objectives.map((o, i) => (i === idx ? { ...o, display: !o.display } : o));
-    setObjectives(next);
-    broadcastNow(next, mindNotes);
+    setObjectives((prev) => prev.map((o, i) => (i === idx ? { ...o, display: !o.display } : o)));
   };
 
-  // ── Mind-note handlers ───────────────────────────────────────
   const handleMindNoteText = (idx: number, val: string) => {
-    const next = mindNotes.map((n, i) => (i === idx ? { ...n, text: val.slice(0, MAX_CHARS) } : n));
-    setMindNotes(next);
-    if (next[idx].display) broadcastDebounced(objectives, next);
+    setMindNotes((prev) =>
+      prev.map((n, i) => (i === idx ? { ...n, text: val.slice(0, MAX_CHARS) } : n))
+    );
   };
 
   const handleMindNoteDisplay = (idx: number) => {
-    const next = mindNotes.map((n, i) => (i === idx ? { ...n, display: !n.display } : n));
-    setMindNotes(next);
-    broadcastNow(objectives, next);
+    setMindNotes((prev) => prev.map((n, i) => (i === idx ? { ...n, display: !n.display } : n)));
   };
 
   // ── Timer controls ───────────────────────────────────────────
   const handleModeSelect = (next: 'focus' | 'break') => {
     if (next === mode) return;
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    setIsRunning(false);
+    // UX rule (see docs/focus-history.md): mode is locked while a
+    // record is in flight. The button is supposed to be disabled in
+    // that state, but guard here too so a stale render or HMR can't
+    // sneak through and produce orphan records of the wrong mode.
+    if (recordIdRef.current) return;
     setMode(next);
     setTimeLeft(next === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK);
   };
 
   const handleStartPause = () => {
     if (isRunning) {
+      // Pause is purely client-side — the in-flight record stays open;
+      // we close it only on the explicit close triggers.
       if (intervalRef.current) clearInterval(intervalRef.current);
       setIsRunning(false);
-    } else {
-      if (timeLeft === 0) setTimeLeft(mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK);
-      setIsRunning(true);
-      broadcastNow(objectives, mindNotes);
+      return;
     }
+
+    if (timeLeft === 0) setTimeLeft(mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK);
+    setIsRunning(true);
+    onTimerStartRef.current?.();
+    // Single status push — uses the snapshot of inputs at Start time;
+    // subsequent edits stay local until the next Fresh Start.
+    const statusSnapshot = buildStatus(objectives, mindNotes);
+    onStartRef.current(statusSnapshot);
+
+    if (recordIdRef.current) {
+      // Resume from Pause — record already in flight, do not write again.
+      return;
+    }
+
+    // Fresh Start: capture the user's commitment as plannedDurationSec.
+    // Use the post-Start timeLeft (which we may have just reset above
+    // when timeLeft was 0) so the value reflects the full duration the
+    // user actually committed to, not 0.
+    const plannedDurationSec =
+      timeLeft > 0 ? timeLeft : mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK;
+    void createFocusHistory({
+      classroomId,
+      mode,
+      goal: statusSnapshot.goal,
+      thoughts: statusSnapshot.thoughts,
+      plannedDurationSec,
+    })
+      .then((rec) => {
+        recordIdRef.current = rec._id;
+        setHasOpenRecord(true);
+      })
+      .catch(() => {
+        // Already logged in the service. Leave recordIdRef null so the
+        // next Start gets retried as a Fresh Start (rather than mistakenly
+        // treated as Resume against a non-existent record).
+      });
   };
 
-  const handleReset = () => {
+  // The "Stop" button (formerly "Reset") — user explicitly ends the
+  // in-flight session. Timer also returns to default as a side effect,
+  // but the user-intent we record is "stopped", not "reset".
+  const handleStop = () => {
     if (intervalRef.current) clearInterval(intervalRef.current);
     setIsRunning(false);
     setTimeLeft(mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK);
+    finalizeRecord('stopped');
   };
 
   const handleDisplayClick = () => {
@@ -182,23 +316,6 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
       className="sdv-sidebar"
       style={{ width: '100%', minWidth: 0, maxWidth: 'none', height: '100%', minHeight: 0 }}
     >
-      {/* ── Header ── */}
-      <div className="sdv-header">
-        <div className="sdv-icon-frame">
-          {!imgFailed ? (
-            <img
-              src="/tomato.png"
-              alt="tomato"
-              style={{ width: 60, height: 60, objectFit: 'contain', imageRendering: 'pixelated' }}
-              onError={() => setImgFailed(true)}
-            />
-          ) : (
-            <span style={{ fontSize: 42 }}>🍅</span>
-          )}
-        </div>
-        <span className="sdv-header-title">Tomato Timer</span>
-      </div>
-
       {/* ── Scrollable body ── */}
       <div className="sdv-body">
         {/* Timer display — click to edit when paused */}
@@ -225,23 +342,33 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
           )}
         </div>
 
-        {/* Focus / Break toggle */}
+        <div className="sdv-divider" />
+
+        {/* Focus / Break toggle. Disabled while a record is in flight —
+            see docs/focus-history.md "UX 约束". Disabling prevents the
+            mode-mid-session edge case at the data layer (mode is
+            immutable per record). */}
+        <p className="sdv-section-title">Select Focus Type</p>
         <div className="sdv-mode-toggle">
           <button
             className={`sdv-mode-btn${mode === 'focus' ? ' sdv-mode-active' : ' sdv-mode-dimmed'}`}
             onClick={() => handleModeSelect('focus')}
-            title="Focus mode"
+            disabled={hasOpenRecord}
+            title={hasOpenRecord ? 'Reset the timer to switch mode' : 'Focus mode'}
           >
             <img className="sdv-btn-img" src="/Focus.png" alt="Focus" />
           </button>
           <button
             className={`sdv-mode-btn${mode === 'break' ? ' sdv-mode-active' : ' sdv-mode-dimmed'}`}
             onClick={() => handleModeSelect('break')}
-            title="Break mode"
+            disabled={hasOpenRecord}
+            title={hasOpenRecord ? 'Reset the timer to switch mode' : 'Break mode'}
           >
             <img className="sdv-btn-img" src="/Break.png" alt="Break" />
           </button>
         </div>
+
+        {/* <div className="sdv-divider" /> */}
 
         {/* Start/Pause + Reset */}
         <div className="sdv-btn-grid">
@@ -256,8 +383,10 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
               alt={isRunning ? 'Pause' : 'Start'}
             />
           </button>
-          <button className="sdv-btn" onClick={handleReset} title="Reset">
-            <img className="sdv-btn-img" src="/Reset.png" alt="Reset" />
+          <button className="sdv-btn" onClick={handleStop} title="Stop">
+            {/* Image asset still named Reset.png — keeping the file name
+                stable since the icon glyph itself works either way. */}
+            <img className="sdv-btn-img" src="/Reset.png" alt="Stop" />
           </button>
         </div>
 
@@ -269,7 +398,7 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
           <div key={idx} className="sdv-objective-row">
             <textarea
               className="sdv-mind-input"
-              rows={2}
+              rows={3}
               value={obj.text}
               onChange={(e) => handleObjectiveText(idx, e.target.value)}
               placeholder="Type objective..."
@@ -282,22 +411,22 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
                 checked={obj.display}
                 onChange={() => handleObjectiveDisplay(idx)}
               />
-              <span>Display</span>
+              <span>Share in room</span>
             </label>
           </div>
         ))}
 
-        <div className="sdv-divider" />
+        {/* <div className="sdv-divider" /> */}
 
-        {/* ── On Your Mind ── */}
-        <p className="sdv-section-title">On Your Mind</p>
+        {/* ── Random Thoughts ── */}
+        <p className="sdv-section-title">Random Thoughts</p>
         {mindNotes.map((note, idx) => (
           <div key={idx} className="sdv-mind-row">
             <span className="sdv-cloud-icon">☁️</span>
             <div className="sdv-mind-col">
               <textarea
                 className="sdv-mind-input"
-                rows={2}
+                rows={3}
                 value={note.text}
                 onChange={(e) => handleMindNoteText(idx, e.target.value)}
                 placeholder="Type something..."
@@ -310,7 +439,7 @@ const FocusTimer = ({ onStart }: FocusTimerProps) => {
                   checked={note.display}
                   onChange={() => handleMindNoteDisplay(idx)}
                 />
-                <span>Display</span>
+                <span>Share in room</span>
               </label>
             </div>
           </div>

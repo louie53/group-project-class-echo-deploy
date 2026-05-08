@@ -1,20 +1,80 @@
-import { Search, X, Loader2, MapPin } from 'lucide-react';
-import { useEffect, useState, useRef } from 'react';
+import { Loader2, MapPin, PlusCircle } from 'lucide-react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 
-import { searchClassroomsGlobal } from '../services/buildingService';
-import type { ClassroomApi } from '../types';
+import {
+  searchClassroomsGlobal,
+  fetchBuildings,
+  createClassroom,
+} from '../services/buildingService';
+import { Search, X } from './icons/PixelIcons';
+import type { BuildingApi, ClassroomApi } from '../types';
 
 interface GlobalSearchBarProps {
   onSelectResult: (classroom: ClassroomApi) => void;
 }
+
+/**
+ * Extracts the short prefix from a building name.
+ * e.g. "315 Kate Edger Library" → "315", "OGGB Business School" → "OGGB"
+ */
+const extractBuildingPrefix = (buildingName: string): string =>
+  buildingName.split(' ')[0].toUpperCase();
+
+/**
+ * Valid room-number pattern:
+ *   - Optional 0-2 letter prefix  (e.g. G, B, L)
+ *   - At least 1 digit
+ *   - Optional "-" + more digits  (e.g. L1-01)
+ * Examples that pass:  101, G01, B28, L1-01, 999
+ * Examples that fail:  skajdflksad, abc, xyz123 (>2 letter prefix)
+ */
+const ROOM_NUMBER_REGEX = /^[A-Z]{0,2}\d{1,4}(-\d{1,4})?$/i;
+
+/**
+ * Checks whether the search query looks like a valid room identifier for one
+ * of the known buildings.  A valid query has the form "{prefix}-{roomPart}"
+ * where {prefix} matches the first word of a building name and {roomPart}
+ * passes the room-number format check.
+ *
+ * Returns the matched building + the room-number portion, or null when the
+ * format is not recognised.
+ */
+const parseQueryAsNewRoom = (
+  query: string,
+  buildings: BuildingApi[]
+): { building: BuildingApi; roomPart: string } | null => {
+  const dashIdx = query.indexOf('-');
+  if (dashIdx <= 0) return null;
+
+  const prefix = query.slice(0, dashIdx).toUpperCase();
+  const roomPart = query.slice(dashIdx + 1).trim();
+  if (!roomPart) return null;
+
+  // Reject non-sensical room numbers like "skajdflksad"
+  if (!ROOM_NUMBER_REGEX.test(roomPart)) return null;
+
+  const matched = buildings.find((b) => extractBuildingPrefix(b.name) === prefix);
+  return matched ? { building: matched, roomPart } : null;
+};
 
 export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<ClassroomApi[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [buildings, setBuildings] = useState<BuildingApi[]>([]);
+  const [isCreating, setIsCreating] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Fetch buildings once on mount for prefix validation
+  useEffect(() => {
+    fetchBuildings()
+      .then(setBuildings)
+      .catch(() => {
+        /* silently ignore – validation will just never match */
+      });
+  }, []);
 
   // Focus input when expanded
   useEffect(() => {
@@ -74,53 +134,93 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
     if (inputRef.current) inputRef.current.focus();
   };
 
+  const handleCreate = useCallback(
+    async (building: BuildingApi, roomPart: string) => {
+      setIsCreating(true);
+      try {
+        const newClassroom = await createClassroom(building._id, roomPart);
+        // Attach building info (the API already populates it, but ensure it's set)
+        const enriched: ClassroomApi = { ...newClassroom, building };
+        onSelectResult(enriched);
+        setQuery('');
+        setIsExpanded(false);
+      } catch {
+        // Errors are logged by the service; show nothing extra here
+      } finally {
+        setIsCreating(false);
+      }
+    },
+    [onSelectResult]
+  );
+
+  // Derive whether the current query matches a valid building pattern
+  const parsedNewRoom =
+    !isLoading && results.length === 0 && query.trim()
+      ? parseQueryAsNewRoom(query.trim(), buildings)
+      : null;
+
   return (
     <div
       ref={containerRef}
-      className={`global-search-bar absolute top-6 left-6 z-50 flex flex-col items-start transition-[width] duration-300 ease-in-out ${
-        isExpanded ? 'w-80' : 'w-10'
+      className={`global-search-bar absolute top-20 left-6 z-50 flex flex-col items-start scale-[0.6] origin-top-left transition-[width] duration-300 ease-in-out ${
+        isExpanded ? 'w-[440px]' : 'w-[220px]'
       }`}
     >
       <div
-        className={`relative flex items-center bg-white overflow-hidden transition-all duration-300 h-10 w-full ${
+        className={`relative flex items-center overflow-hidden transition-all duration-300 h-20 w-full bg-[var(--bg-panel)] border-2 border-[var(--shadow)] rounded-md text-[var(--ink)] shadow-[3px_3px_0_0_var(--shadow)] ${
           isExpanded
-            ? 'rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.12),0_0_0_1px_rgba(99,102,241,0.5)]'
-            : 'rounded-xl shadow-[0_4px_12px_rgba(0,0,0,0.15),0_0_0_1px_rgba(0,0,0,0.05)] cursor-pointer hover:bg-slate-50'
+            ? ''
+            : 'cursor-pointer hover:bg-[var(--bg)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-[2px_2px_0_0_var(--shadow)]'
         }`}
         onClick={() => !isExpanded && setIsExpanded(true)}
       >
-        <div className="flex items-center justify-center w-10 h-10 flex-shrink-0 text-slate-700">
-          <Search size={18} />
+        <div className="flex items-center justify-center w-20 h-20 flex-shrink-0 text-[var(--ink)]">
+          <Search size={36} />
         </div>
 
-        <input
-          ref={inputRef}
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search building or room (e.g. 302 or 101)..."
-          className={`flex-1 h-full bg-transparent outline-none text-slate-800 placeholder-slate-400 text-[13px] font-medium transition-opacity duration-300 whitespace-nowrap ${
-            isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
-          disabled={!isExpanded}
-        />
+        {/* Collapsed-state label so the affordance is obvious before the
+            user clicks. Hidden under the expanded input via opacity, so the
+            two states share the same horizontal slot and transition smoothly.
+            Stacked on two lines so the collapsed button can stay compact. */}
+        <div className="relative flex-1 h-full">
+          <div
+            className={`absolute inset-0 flex flex-col items-start justify-center pr-3 gap-1 font-['Press_Start_2P'] text-[13px] text-[var(--ink-light)] leading-tight transition-opacity duration-300 pointer-events-none ${
+              isExpanded ? 'opacity-0' : 'opacity-100'
+            }`}
+          >
+            <span>Search</span>
+            <span>Classroom</span>
+          </div>
+
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search Classroom"
+            className={`absolute inset-0 w-full h-full bg-transparent outline-none text-[var(--ink)] text-lg font-medium transition-opacity duration-300 whitespace-nowrap pr-2 placeholder:font-['Press_Start_2P'] placeholder:text-[13px] placeholder:text-[var(--ink-light)] ${
+              isExpanded ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
+            disabled={!isExpanded}
+          />
+        </div>
 
         {isExpanded && query && (
           <button
             onClick={handleClear}
-            className="flex items-center justify-center w-10 h-full text-slate-400 hover:text-slate-600 transition-colors flex-shrink-0"
+            className="flex items-center justify-center w-14 h-full text-[var(--ink-light)] hover:text-[var(--ink)] transition-colors flex-shrink-0"
             title="Clear search"
           >
-            <X size={16} />
+            <X size={20} />
           </button>
         )}
       </div>
 
       {/* Results Dropdown */}
       {isExpanded && (query.trim().length > 0 || isLoading) && (
-        <div className="w-full mt-2 bg-white rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.15),0_0_0_1px_rgba(0,0,0,0.05)] max-h-[320px] overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="w-full mt-2 bg-[var(--bg-panel)] border-2 border-[var(--border)] rounded-md shadow-[3px_3px_0_0_var(--shadow)] max-h-[320px] overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-200">
           {isLoading ? (
-            <div className="flex items-center justify-center p-6 text-gray-400">
+            <div className="flex items-center justify-center p-6 text-[var(--ink-light)]">
               <Loader2 size={24} className="animate-spin" />
             </div>
           ) : results.length > 0 ? (
@@ -128,21 +228,21 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
               {results.map((room) => (
                 <li key={room._id}>
                   <button
-                    className="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0 group focus:outline-none focus:bg-slate-50"
+                    className="w-full text-left px-4 py-3 hover:bg-[var(--bg)] transition-colors border-b border-[var(--border)]/30 last:border-0 group focus:outline-none focus:bg-[var(--bg)]"
                     onClick={() => handleSelect(room)}
                   >
                     <div className="flex items-start justify-between">
                       <div>
-                        <div className="font-bold text-[15px] text-slate-800 group-hover:text-indigo-600 transition-colors">
+                        <div className="font-bold text-[15px] text-[var(--ink)] group-hover:text-[var(--gold-lo)] transition-colors">
                           {room.name}
                         </div>
-                        <div className="text-xs text-slate-500 mt-1 flex items-center gap-1 font-medium">
-                          <MapPin size={12} className="text-slate-400" />
+                        <div className="text-xs text-[var(--ink-light)] mt-1 flex items-center gap-1 font-medium">
+                          <MapPin size={12} />
                           {room.building ? room.building.name : 'Unknown Building'} (Floor{' '}
                           {room.floor})
                         </div>
                       </div>
-                      <div className="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded tracking-wide uppercase">
+                      <div className="text-[11px] font-bold text-[var(--ink-light)] bg-[var(--bg)] border border-[var(--border)] px-2 py-1 rounded tracking-wide uppercase">
                         {room.roomType.replace('_', ' ')}
                       </div>
                     </div>
@@ -150,9 +250,63 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
                 </li>
               ))}
             </ul>
+          ) : parsedNewRoom ? (
+            /* ── Valid building prefix detected: offer to create the room ── */
+            <div className="p-4">
+              <p className="text-sm text-[var(--ink-light)] text-center mb-3">
+                No classroom found matching &ldquo;{query}&rdquo;
+              </p>
+              <button
+                id="create-and-join-btn"
+                disabled={isCreating}
+                onClick={() => handleCreate(parsedNewRoom.building, parsedNewRoom.roomPart)}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3
+                           bg-[var(--gold-mid)] hover:bg-[var(--gold-lo)]
+                           text-white font-semibold text-sm rounded-md
+                           border-2 border-[var(--shadow)] shadow-[2px_2px_0_0_var(--shadow)]
+                           active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0_0_var(--shadow)]
+                           transition-[transform,box-shadow,background-color] duration-75
+                           disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {isCreating ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <PlusCircle size={16} />
+                )}
+                {isCreating
+                  ? 'Creating room...'
+                  : `Create & join ${parsedNewRoom.building.name.split(' ')[0]}-${parsedNewRoom.roomPart.toUpperCase()}`}
+              </button>
+              <p className="text-[11px] text-[var(--ink-light)] text-center mt-2 opacity-70">
+                in {parsedNewRoom.building.name}
+              </p>
+            </div>
           ) : (
-            <div className="p-6 text-center text-gray-500 text-sm">
-              No rooms found matching "{query}"
+            /* ── No match at all: unrecognised building prefix or invalid format ── */
+            <div className="p-4 text-center text-[var(--ink-light)] text-sm">
+              <p className="mb-3">No rooms found matching &ldquo;{query}&rdquo;</p>
+              {buildings.length > 0 && (
+                <div className="text-left bg-[var(--bg)] border border-[var(--border)] rounded-md p-3">
+                  <p className="text-[11px] font-bold text-[var(--ink-light)] uppercase tracking-wide mb-2">
+                    To create a new room, use a valid prefix:
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {buildings.map((b) => (
+                      <button
+                        key={b._id}
+                        onClick={() => setQuery(`${extractBuildingPrefix(b.name)}-`)}
+                        className="text-[11px] font-mono px-2 py-1 rounded
+                                   bg-[var(--bg-panel)] border border-[var(--border)]
+                                   text-[var(--ink)] hover:border-[var(--gold-mid)]
+                                   hover:text-[var(--gold-mid)] transition-colors cursor-pointer"
+                        title={b.name}
+                      >
+                        {extractBuildingPrefix(b.name)}-
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

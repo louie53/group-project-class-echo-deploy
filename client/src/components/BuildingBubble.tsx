@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import type { BubbleState } from '../hooks/useMapZoom';
 import type { Building, ClassroomApi } from '../types';
+import { useCurrentRoom } from '../hooks/useCurrentRoom';
 
 interface BuildingBubbleProps {
   activeBuilding: Building;
@@ -26,6 +27,7 @@ export default function BuildingBubble({
   onMouseLeave,
 }: BuildingBubbleProps) {
   const navigate = useNavigate();
+  const { enterRoom } = useCurrentRoom();
 
   return (
     <div
@@ -101,9 +103,13 @@ export default function BuildingBubble({
                   }
                   onClick={(e) => {
                     e.stopPropagation();
-                    navigate(`/focus-room/${room._id}`, {
-                      state: { classroom: room, building: activeBuilding },
-                    });
+                    // Hand the full classroom + building to the global Host
+                    // before navigating. The RoomRouteBinder will also call
+                    // enterRoom with the id alone (for deep-link / refresh
+                    // cases), and the merge logic preserves the richer data
+                    // we provide here.
+                    enterRoom(room._id, room, activeBuilding);
+                    navigate(`/focus-room/${room._id}`);
                   }}
                 >
                   <div
@@ -117,21 +123,21 @@ export default function BuildingBubble({
                   >
                     <span
                       className="cs-room-name"
-                      style={{ fontWeight: 800, fontSize: '0.85rem', color: '#1e293b' }}
+                      style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--ink)' }}
                     >
                       {room.name}
                     </span>
                     <span
                       style={{
                         fontSize: '0.65rem',
-                        color: '#64748b',
+                        color: 'var(--ink-light)',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '4px',
                         fontWeight: 500,
                       }}
                     >
-                      <MapPin size={10} color="#94a3b8" />
+                      <MapPin size={10} color="currentColor" />
                       {activeBuilding.name} (Floor {room.floor})
                     </span>
                   </div>
@@ -140,8 +146,9 @@ export default function BuildingBubble({
                     style={{
                       fontSize: '0.6rem',
                       fontWeight: 700,
-                      color: '#64748b',
-                      background: '#f1f5f9',
+                      color: 'var(--ink-light)',
+                      background: 'var(--bg)',
+                      border: '1px solid var(--border)',
                       padding: '2px 5px',
                       borderRadius: '4px',
                       textTransform: 'uppercase',

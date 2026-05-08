@@ -5,14 +5,10 @@
 // module — disable the rule for clarity.
 /* eslint-disable react-refresh/only-export-components */
 import { useRef, useCallback, useState, useEffect } from 'react';
-import { Users } from 'lucide-react';
-import type { RoomUser } from '../types';
 import focusRoomBg from '../assets/focus-room/focus_room_bg.png';
 import type { CharacterSprite } from '../constants/characterSprites';
 
 interface DynamicDisplayProps {
-  roomName: string;
-  users: RoomUser[];
   /**
    * Controlled list of seated characters. Owner of this prop is fully
    * responsible for adding/removing entries (e.g. via a socket hook).
@@ -26,8 +22,6 @@ interface DynamicDisplayProps {
   onSeatClick?: (seatId: string) => void;
   /** Seat the local user is moving to; renders a spinner there until cleared. */
   pendingSeatId?: string | null;
-  /** Optional element rendered next to the room title (e.g. a fullscreen toggle). */
-  headerExtra?: React.ReactNode;
 }
 
 export interface Seat {
@@ -365,12 +359,9 @@ const SeatCharacterView: React.FC<{
 };
 
 const DynamicDisplay: React.FC<DynamicDisplayProps> = ({
-  roomName,
-  users,
   seatedCharacters,
   onSeatClick,
   pendingSeatId,
-  headerExtra,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties>({});
@@ -457,20 +448,6 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({
 
   return (
     <div className="flex flex-col h-full bg-white overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-white z-10">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Users size={18} className="text-blue-500" />
-            <h2 className="text-sm font-semibold text-gray-800 m-0">{roomName}</h2>
-          </div>
-          {headerExtra}
-        </div>
-        <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
-          {users.length} online
-        </span>
-      </div>
-
       {/* Classroom scene */}
       <div
         ref={containerRef}
