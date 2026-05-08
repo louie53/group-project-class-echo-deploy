@@ -5,9 +5,42 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-const getAction = (scores: any): ModerationAction => {
-  if (scores['harassment/threatening'] > 0.9) return 'block';
-  if (scores.harassment > 0.6) return 'warn';
+const getAction = (scores: any, flagged: boolean): ModerationAction => {
+  const {
+    harassment,
+    hate,
+    violence,
+    sexual,
+    ['self-harm']: selfHarm,
+    ['sexual/minors']: sexualMinors,
+    ['harassment/threatening']: harassmentThreat,
+    ['hate/threatening']: hateThreat,
+  } = scores;
+
+  // BLOCK
+  if (
+    selfHarm > 0.4 ||
+    harassmentThreat > 0.7 ||
+    hateThreat > 0.7 ||
+    violence > 0.85 ||
+    sexualMinors > 0.4 ||
+    sexual > 0.9
+  ) {
+    return 'block';
+  }
+
+  // WARN
+  if (
+    harassment > 0.5 ||
+    hate > 0.5 ||
+    violence > 0.5 ||
+    selfHarm > 0.2 ||
+    sexual > 0.4 ||
+    (flagged && (harassment > 0.3 || sexual > 0.3))
+  ) {
+    return 'warn';
+  }
+
   return 'allow';
 };
 
@@ -22,7 +55,7 @@ export const moderateMessage = async (content: string): Promise<ModerationResult
 
     const result = response.results[0];
 
-    const action = getAction(result.category_scores);
+    const action = getAction(result.category_scores, result.flagged);
 
     const latency = Date.now() - start;
 
