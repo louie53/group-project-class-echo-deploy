@@ -185,6 +185,22 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
         <div ref={messagesEndRef} />
       </div>
 
+      {/* Sending status */}
+      {isSending && !pendingMessage && (
+        <div
+          className="mx-3 mb-2 px-3 py-2 rounded-md border-2"
+          style={{
+            background: 'var(--bg-panel)',
+            borderColor: 'var(--border)',
+            boxShadow: '2px 2px 0 var(--shadow)',
+            fontSize: '11px',
+            color: 'var(--ink-light)',
+          }}
+        >
+          Sending...
+        </div>
+      )}
+
       {/* Moderation UI */}
       {pendingMessage && !isBlocked && (
         <div
@@ -217,7 +233,8 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
                   marginBottom: '8px',
                 }}
               >
-                This message may be inappropriate. Press Enter to edit it, or click Send anyway to send it.
+                This message may be inappropriate. Press Enter to edit it, or
+                click Send anyway to send it.
               </div>
 
               <div
@@ -304,7 +321,8 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
                   marginBottom: '8px',
                 }}
               >
-                This message was blocked because it may be inappropriate. Press Enter to edit.
+                This message was blocked because it may be inappropriate. Press
+                Enter to edit.
               </div>
 
               <div
