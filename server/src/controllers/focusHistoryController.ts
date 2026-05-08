@@ -6,7 +6,7 @@ import { AppError } from '../utils/AppError';
 import { logger } from '../utils/logger';
 
 // Hard-coded for v1 — the team is in NZ and we haven't built per-user
-// timezone reporting yet (see docs/focus-history.md "时区物化"). Once
+// timezone reporting yet (see docs/focus-history.md for timezone materialization). Once
 // users start uploading their own tz at login, swap to
 // `req.user.timezone || DEFAULT_TZ`.
 const DEFAULT_TZ = 'Pacific/Auckland';

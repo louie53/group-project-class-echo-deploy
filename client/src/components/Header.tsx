@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { AlarmClock, Home, GraduationCap, User, LogOut } from './icons/PixelIcons';
+import { Home, GraduationCap, User, LogOut } from './icons/PixelIcons';
 
 import { useAuth } from '../hooks/useAuth';
 import { useCurrentRoom } from '../hooks/useCurrentRoom';
@@ -185,9 +185,12 @@ const Header: React.FC<HeaderProps> = ({ slot, transparent = false, compact = fa
       }`}
     >
       <div ref={brandRef} className={`flex items-center ${brandGap} shrink-0`}>
-        <AlarmClock
-          className={transparent ? 'text-orange-600' : 'text-white'}
-          size={brandIconSize}
+        <img
+          src="/logo.png"
+          alt="Rush Hours"
+          width={brandIconSize}
+          height={brandIconSize}
+          className="[image-rendering:pixelated] shrink-0"
         />
         <span className={`font-['Press_Start_2P'] ${brandText} ${fgText} ${brandShadow}`}>
           Rush Hours

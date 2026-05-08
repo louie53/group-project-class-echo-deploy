@@ -1,11 +1,13 @@
 import type { Namespace, Socket } from 'socket.io';
 
+import Classroom from '../models/Classroom';
 import FocusHistory from '../models/FocusHistory';
 import { logger } from '../utils/logger';
 import {
   addMember,
   clearUserSocketIfMatches,
   EMPTY_MEMBER_STATUS,
+  getClassroomScene,
   getMembers,
   getUserSocket,
   isSeatFree,
@@ -14,12 +16,13 @@ import {
   pickRandomFreeSeat,
   removeMember,
   removeSocketFromAllClassrooms,
+  setClassroomScene,
   updateMemberSeat,
   updateMemberStatus,
   findCurrentClassroom,
   classroomBroadcastName,
 } from './roomState';
-import { isValidSeatId } from './seats';
+import { isValidSeatId, sceneFromRoomType } from './seats';
 
 // const classroomBroadcastName = (classroomId: string): string => `classroom:${classroomId}`;
 
@@ -58,11 +61,41 @@ export const registerFocusRoomHandlers = (socket: Socket, namespace: Namespace):
   const userId = (socket.data.user._id as { toString: () => string }).toString();
   socket.on(
     'room:join',
-    (payload: { classroomId?: string; preferredSeatId?: string } | undefined) => {
+    async (payload: { classroomId?: string; preferredSeatId?: string } | undefined) => {
       const classroomId = payload?.classroomId;
       if (!classroomId || typeof classroomId !== 'string') {
         socket.emit('room:error', { code: 'invalid_classroom', message: 'classroomId required' });
         return;
+      }
+
+      // Determine the scene from the classroom's roomType. Cache it on
+      // first lookup since roomType is immutable at runtime; subsequent
+      // room:seat events read the cache instead of hitting the DB.
+      let scene = getClassroomScene(classroomId);
+      if (!scene) {
+        try {
+          const doc = await Classroom.findById(classroomId).lean();
+          if (!doc) {
+            socket.emit('room:error', {
+              code: 'invalid_classroom',
+              message: 'Classroom not found',
+            });
+            return;
+          }
+          scene = sceneFromRoomType(doc.roomType);
+          setClassroomScene(classroomId, scene);
+        } catch (error) {
+          logger.error(
+            'focusRoomSocket -> room:join',
+            `Failed to load classroom ${classroomId}`,
+            error
+          );
+          socket.emit('room:error', {
+            code: 'invalid_classroom',
+            message: 'Could not load classroom',
+          });
+          return;
+        }
       }
 
       // Leave any previous classroom first (single-classroom rule)
@@ -70,13 +103,16 @@ export const registerFocusRoomHandlers = (socket: Socket, namespace: Namespace):
 
       // Seat-stickiness: if the client passed a preferredSeatId (the seat they
       // last sat in this session) and it is still free, give it back. Falls
-      // back silently to a random free seat otherwise.
+      // back silently to a random free seat otherwise. Seat IDs are
+      // scene-specific, so cross-scene preferred IDs are silently ignored.
       const preferred = payload?.preferredSeatId;
       const preferredOk =
         typeof preferred === 'string' &&
-        isValidSeatId(preferred) &&
+        isValidSeatId(scene, preferred) &&
         isSeatFree(classroomId, preferred);
-      const seatId: string | null = preferredOk ? preferred : pickRandomFreeSeat(classroomId);
+      const seatId: string | null = preferredOk
+        ? preferred
+        : pickRandomFreeSeat(classroomId, scene);
       if (!seatId) {
         socket.emit('room:error', { code: 'classroom_full', message: 'No free seats' });
         return;
@@ -103,7 +139,7 @@ export const registerFocusRoomHandlers = (socket: Socket, namespace: Namespace):
 
       logger.info(
         'focusRoomSocket -> room:join',
-        `User ${userId} joined classroom ${classroomId} at seat ${seatId}`
+        `User ${userId} joined classroom ${classroomId} (scene=${scene}) at seat ${seatId}`
       );
     }
   );
@@ -148,7 +184,15 @@ export const registerFocusRoomHandlers = (socket: Socket, namespace: Namespace):
       socket.emit('room:error', { code: 'not_in_room', message: 'You are not in a classroom' });
       return;
     }
-    if (!seatId || !isValidSeatId(seatId)) {
+    // Scene was cached when the user joined this classroom; if it's
+    // missing here something is badly out of order (e.g. socket.rooms
+    // says we're in a room we never joined through room:join).
+    const scene = getClassroomScene(classroomId);
+    if (!scene) {
+      socket.emit('room:error', { code: 'not_in_room', message: 'Classroom scene unknown' });
+      return;
+    }
+    if (!seatId || !isValidSeatId(scene, seatId)) {
       socket.emit('room:error', { code: 'invalid_seat', message: 'Unknown seat id' });
       return;
     }

@@ -1,5 +1,5 @@
 import { Socket } from 'socket.io';
-import { SEAT_IDS } from './seats';
+import { getSeatIds, type SceneId } from './seats';
 
 /** Dynamic per-session state (cleared on reconnect, owned by FocusTimer flow). */
 export interface MemberStatus {
@@ -22,6 +22,14 @@ export interface Member {
 /** classroomId → (socketId → Member). Single-process in-memory state. */
 const classroomStates = new Map<string, Map<string, Member>>();
 
+/**
+ * classroomId → SceneId. Populated on first room:join (from a DB lookup
+ * of Classroom.roomType). Reused on subsequent room:seat events so seat
+ * validation knows which scene's seat ID set to check against.
+ * Roomtype is immutable at runtime, so this never needs invalidation.
+ */
+const classroomScenes = new Map<string, SceneId>();
+
 /** userId → socketId. Used to enforce one socket per user. */
 const userSockets = new Map<string, string>();
 
@@ -34,12 +42,20 @@ const getOrCreate = (classroomId: string): Map<string, Member> => {
   return state;
 };
 
-export const pickRandomFreeSeat = (classroomId: string): string | null => {
+export const pickRandomFreeSeat = (classroomId: string, scene: SceneId): string | null => {
   const state = getOrCreate(classroomId);
   const occupied = new Set(Array.from(state.values()).map((m) => m.seatId));
-  const free = SEAT_IDS.filter((id) => !occupied.has(id));
+  const free = getSeatIds(scene).filter((id) => !occupied.has(id));
   if (free.length === 0) return null;
   return free[Math.floor(Math.random() * free.length)];
+};
+
+export const setClassroomScene = (classroomId: string, scene: SceneId): void => {
+  classroomScenes.set(classroomId, scene);
+};
+
+export const getClassroomScene = (classroomId: string): SceneId | undefined => {
+  return classroomScenes.get(classroomId);
 };
 
 export const isSeatFree = (classroomId: string, seatId: string): boolean => {

@@ -1,12 +1,9 @@
-// This file co-locates the SEATS table and seat/character types alongside the
-// component because they are intrinsically tied to the seating coordinates.
-// Vite's fast-refresh prefers files that only export components, but splitting
-// this file would just shuffle a tightly-coupled definition into another
-// module — disable the rule for clarity.
-/* eslint-disable react-refresh/only-export-components */
-import { useRef, useCallback, useState, useEffect } from 'react';
-import focusRoomBg from '../assets/focus-room/focus_room_bg.png';
+// Co-locates SeatedCharacter / CharacterInfo type exports with the
+// renderer. Seat coordinates moved to constants/roomScenes.ts so each
+// scene owns its own layout.
+import { useRef, useCallback, useState, useEffect, useMemo } from 'react';
 import type { CharacterSprite } from '../constants/characterSprites';
+import { ROOM_SCENES, type SceneId, type SceneSeat } from '../constants/roomScenes';
 
 interface DynamicDisplayProps {
   /**
@@ -22,14 +19,11 @@ interface DynamicDisplayProps {
   onSeatClick?: (seatId: string) => void;
   /** Seat the local user is moving to; renders a spinner there until cleared. */
   pendingSeatId?: string | null;
-}
-
-export interface Seat {
-  id: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+  /**
+   * Selects which background image to render. Defaults to the lecture-hall
+   * 'classroom' scene so existing call sites keep working unchanged.
+   */
+  sceneId?: SceneId;
 }
 
 /** Seated character display info */
@@ -70,7 +64,7 @@ const TYPE_INTERVAL_MS = 90;
 const POST_TYPE_HOLD_MS = 2500;
 
 // Convert pixel coordinates to percentages
-const toPercent = (seats: Seat[]): Seat[] =>
+const toPercent = (seats: SceneSeat[]): SceneSeat[] =>
   seats.map((s) => ({
     id: s.id,
     x: (s.x / IMAGE_WIDTH) * 100,
@@ -78,82 +72,6 @@ const toPercent = (seats: Seat[]): Seat[] =>
     width: (s.width / IMAGE_WIDTH) * 100,
     height: (s.height / IMAGE_HEIGHT) * 100,
   }));
-
-const SEATS_RAW: Seat[] = [
-  { id: 'seat-row1-01', x: 212, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-02', x: 356, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-03', x: 500, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-04', x: 644, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-05', x: 788, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-06', x: 932, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-07', x: 1076, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-08', x: 1220, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-09', x: 1364, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-10', x: 1508, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-11', x: 1652, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-12', x: 1796, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-13', x: 1940, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-14', x: 2084, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-15', x: 2226, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-16', x: 2370, y: 396, width: 90, height: 80 },
-  { id: 'seat-row1-17', x: 2513, y: 396, width: 90, height: 80 },
-  // Row 2
-  { id: 'seat-row2-01', x: 212, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-02', x: 356, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-03', x: 500, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-04', x: 644, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-05', x: 788, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-06', x: 932, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-07', x: 1076, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-08', x: 1220, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-09', x: 1364, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-10', x: 1508, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-11', x: 1652, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-12', x: 1796, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-13', x: 1940, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-14', x: 2084, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-15', x: 2228, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-16', x: 2372, y: 605, width: 90, height: 80 },
-  { id: 'seat-row2-17', x: 2513, y: 605, width: 90, height: 80 },
-  // Row 3
-  { id: 'seat-row3-01', x: 212, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-02', x: 356, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-03', x: 500, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-04', x: 644, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-05', x: 788, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-06', x: 932, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-07', x: 1076, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-08', x: 1220, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-09', x: 1364, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-10', x: 1508, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-11', x: 1652, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-12', x: 1796, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-13', x: 1940, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-14', x: 2084, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-15', x: 2228, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-16', x: 2372, y: 814, width: 90, height: 80 },
-  { id: 'seat-row3-17', x: 2516, y: 814, width: 90, height: 80 },
-  // Row 4
-  { id: 'seat-row4-01', x: 212, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-02', x: 356, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-03', x: 500, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-04', x: 644, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-05', x: 788, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-06', x: 932, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-07', x: 1076, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-08', x: 1220, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-09', x: 1364, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-10', x: 1508, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-11', x: 1652, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-12', x: 1796, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-13', x: 1940, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-14', x: 2084, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-15', x: 2228, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-16', x: 2372, y: 1023, width: 90, height: 80 },
-  { id: 'seat-row4-17', x: 2516, y: 1023, width: 90, height: 80 },
-];
-
-export const SEATS = toPercent(SEATS_RAW);
 
 const IMAGE_ASPECT = IMAGE_WIDTH / IMAGE_HEIGHT;
 
@@ -186,8 +104,9 @@ const hitTestSeat = (
   mouseX: number,
   mouseY: number,
   containerW: number,
-  containerH: number
-): Seat | null => {
+  containerH: number,
+  seats: SceneSeat[]
+): SceneSeat | null => {
   const { renderW, renderH, offsetX, offsetY } = getImageRect(containerW, containerH);
 
   const imgPercentX = ((mouseX - offsetX) / renderW) * 100;
@@ -197,7 +116,7 @@ const hitTestSeat = (
     return null;
   }
 
-  for (const seat of SEATS) {
+  for (const seat of seats) {
     if (
       imgPercentX >= seat.x &&
       imgPercentX <= seat.x + seat.width &&
@@ -214,9 +133,13 @@ const hitTestSeat = (
 /** Single seated character: sprite + speech bubble (fixed design size + transform scale) */
 const SeatCharacterView: React.FC<{
   character: SeatedCharacter;
-  seat: Seat;
+  seat: SceneSeat;
   overlayWidth: number;
-}> = ({ character, seat, overlayWidth }) => {
+  /** Scene-level Y offset (% of bg height); added to every character. */
+  sceneCharacterOffsetY: number;
+  /** Scene-level bubble size multiplier; 1 = no change. */
+  sceneBubbleScale: number;
+}> = ({ character, seat, overlayWidth, sceneCharacterOffsetY, sceneBubbleScale }) => {
   const { sprite, info } = character;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [typedText, setTypedText] = useState('');
@@ -283,16 +206,17 @@ const SeatCharacterView: React.FC<{
     };
   }, [currentThought, info.thoughts.length]);
 
-  // Sprite anchor = seat center + offset
+  // Sprite anchor = seat center + per-character offset + per-scene offset
   const centerX = seat.x + seat.width / 2 + sprite.offsetX;
-  const centerY = seat.y + seat.height / 2 + sprite.offsetY;
+  const centerY = seat.y + seat.height / 2 + sprite.offsetY + sceneCharacterOffsetY;
 
   // Bubble position = sprite center + bubble offset
   const bubbleX = centerX + sprite.bubbleOffsetX;
   const bubbleY = centerY + sprite.bubbleOffsetY;
 
-  // Plan B core: scale factor = overlay actual width / design base width
-  const scaleFactor = overlayWidth / BUBBLE_DESIGN_BASE;
+  // Plan B core: scale factor = overlay actual width / design base width,
+  // multiplied by the scene's bubble-size knob.
+  const scaleFactor = (overlayWidth / BUBBLE_DESIGN_BASE) * sceneBubbleScale;
 
   return (
     <>
@@ -362,7 +286,13 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({
   seatedCharacters,
   onSeatClick,
   pendingSeatId,
+  sceneId = 'classroom',
 }) => {
+  const scene = ROOM_SCENES[sceneId];
+  const bg = scene.bg;
+  // Convert the scene's pixel-coord seats to percentages once per scene
+  // change so all hit-test / lookup paths share the same array identity.
+  const seats = useMemo(() => toPercent(scene.seats), [scene]);
   const containerRef = useRef<HTMLDivElement>(null);
   const [overlayStyle, setOverlayStyle] = useState<React.CSSProperties>({});
   const [overlayWidth, setOverlayWidth] = useState(0);
@@ -404,7 +334,7 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({
       const mouseX = e.clientX - rect.left;
       const mouseY = e.clientY - rect.top;
 
-      const seat = hitTestSeat(mouseX, mouseY, rect.width, rect.height);
+      const seat = hitTestSeat(mouseX, mouseY, rect.width, rect.height, seats);
       if (!seat) {
         container.style.cursor = 'default';
         setHoveredEmptySeatId(null);
@@ -420,7 +350,7 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({
         setHoveredEmptySeatId((prev) => (prev === seat.id ? prev : seat.id));
       }
     },
-    [seatedCharacters]
+    [seatedCharacters, seats]
   );
 
   const handleMouseLeave = useCallback(() => {
@@ -437,13 +367,13 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({
       const mouseX = e.clientX - rect.left;
       const mouseY = e.clientY - rect.top;
 
-      const seat = hitTestSeat(mouseX, mouseY, rect.width, rect.height);
+      const seat = hitTestSeat(mouseX, mouseY, rect.width, rect.height, seats);
       if (!seat) return;
       if (seatedCharacters.some((c) => c.seatId === seat.id)) return;
 
       onSeatClick?.(seat.id);
     },
-    [onSeatClick, seatedCharacters]
+    [onSeatClick, seatedCharacters, seats]
   );
 
   return (
@@ -457,7 +387,7 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({
         onClick={handleClick}
       >
         <img
-          src={focusRoomBg}
+          src={bg}
           alt="Classroom"
           className="w-full h-full object-contain pointer-events-none"
         />
@@ -465,7 +395,7 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({
         {/* Positioning overlay: aligned with image render area */}
         <div style={overlayStyle} className="pointer-events-none">
           {seatedCharacters.map((char) => {
-            const seat = SEATS.find((s) => s.id === char.seatId);
+            const seat = seats.find((s) => s.id === char.seatId);
             if (!seat) return null;
 
             return (
@@ -474,6 +404,8 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({
                 character={char}
                 seat={seat}
                 overlayWidth={overlayWidth}
+                sceneCharacterOffsetY={scene.characterOffsetY ?? 0}
+                sceneBubbleScale={scene.bubbleScale ?? 1}
               />
             );
           })}
@@ -481,7 +413,7 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({
           {/* Spinner on the seat the local user is moving to */}
           {(() => {
             if (!pendingSeatId) return null;
-            const seat = SEATS.find((s) => s.id === pendingSeatId);
+            const seat = seats.find((s) => s.id === pendingSeatId);
             if (!seat) return null;
             const cx = seat.x + seat.width / 2;
             const cy = seat.y + seat.height / 2;
@@ -502,11 +434,11 @@ const DynamicDisplay: React.FC<DynamicDisplayProps> = ({
           {/* "Sit here" tooltip for the empty seat under the cursor */}
           {(() => {
             if (!hoveredEmptySeatId) return null;
-            const seat = SEATS.find((s) => s.id === hoveredEmptySeatId);
+            const seat = seats.find((s) => s.id === hoveredEmptySeatId);
             if (!seat) return null;
             const cx = seat.x + seat.width / 2;
             const cy = seat.y;
-            const scaleFactor = overlayWidth / BUBBLE_DESIGN_BASE;
+            const scaleFactor = (overlayWidth / BUBBLE_DESIGN_BASE) * (scene.bubbleScale ?? 1);
             return (
               <div
                 style={{
