@@ -62,9 +62,7 @@ const ChatSummaryPage = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [passwordInput, setPasswordInput] = useState('');
-  const [accessErrorMessage, setAccessErrorMessage] = useState<string | null>(
-    null
-  );
+  const [accessErrorMessage, setAccessErrorMessage] = useState<string | null>(null);
   const [isUnlocked, setIsUnlocked] = useState(
     sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true'
   );
@@ -86,19 +84,14 @@ const ChatSummaryPage = () => {
       setErrorMessage(null);
 
       try {
-        const response =
-          await apiClient.get<ChatSummaryResponse>('/admin/chat-summary');
+        const response = await apiClient.get<ChatSummaryResponse>('/admin/chat-summary');
 
         if (!isCancelled) {
           setUsers(response.data);
         }
       } catch (error) {
         if (!isCancelled) {
-          setErrorMessage(
-            error instanceof Error
-              ? error.message
-              : 'Failed to load chat summary'
-          );
+          setErrorMessage(error instanceof Error ? error.message : 'Failed to load chat summary');
         }
       } finally {
         if (!isCancelled) {
@@ -117,9 +110,7 @@ const ChatSummaryPage = () => {
   const handleUnlock = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const password = import.meta.env.VITE_CHAT_SUMMARY_PASSWORD as
-      | string
-      | undefined;
+    const password = import.meta.env.VITE_CHAT_SUMMARY_PASSWORD as string | undefined;
 
     if (!password) {
       setAccessErrorMessage('Admin password is not configured.');
@@ -173,8 +164,7 @@ const ChatSummaryPage = () => {
       if (!keyword) return true;
 
       return (
-        user.name.toLowerCase().includes(keyword) ||
-        user.userId.toLowerCase().includes(keyword)
+        user.name.toLowerCase().includes(keyword) || user.userId.toLowerCase().includes(keyword)
       );
     })
     .sort((a, b) => {
@@ -224,9 +214,7 @@ const ChatSummaryPage = () => {
             />
 
             {accessErrorMessage && (
-              <p className="chat-summary-access-error">
-                {accessErrorMessage}
-              </p>
+              <p className="chat-summary-access-error">{accessErrorMessage}</p>
             )}
 
             <button type="submit" className="chat-summary-access-button">
@@ -247,11 +235,7 @@ const ChatSummaryPage = () => {
             <p>Review chat activity and moderation results by user.</p>
           </div>
 
-          <button
-            type="button"
-            className="chat-summary-lock-button"
-            onClick={handleLock}
-          >
+          <button type="button" className="chat-summary-lock-button" onClick={handleLock}>
             Lock
           </button>
         </section>
@@ -343,9 +327,7 @@ const ChatSummaryPage = () => {
               </div>
 
               {filteredUsers.length === 0 && (
-                <div className="chat-summary-empty-filter">
-                  No users match the current search.
-                </div>
+                <div className="chat-summary-empty-filter">No users match the current search.</div>
               )}
 
               {filteredUsers.length > 0 && (
@@ -354,10 +336,7 @@ const ChatSummaryPage = () => {
                     const isExpanded = expandedUserIds.has(user.userId);
 
                     return (
-                      <article
-                        key={user.userId}
-                        className="chat-summary-user-card"
-                      >
+                      <article key={user.userId} className="chat-summary-user-card">
                         <button
                           type="button"
                           className="chat-summary-user-row"
@@ -396,9 +375,7 @@ const ChatSummaryPage = () => {
                             </div>
                           </div>
 
-                          <span className="chat-summary-expand-icon">
-                            {isExpanded ? '▲' : '▼'}
-                          </span>
+                          <span className="chat-summary-expand-icon">{isExpanded ? '▲' : '▼'}</span>
                         </button>
 
                         {isExpanded && (
@@ -408,10 +385,7 @@ const ChatSummaryPage = () => {
                             </div>
 
                             {user.messages.map((message) => (
-                              <div
-                                key={message.id}
-                                className="chat-summary-message-row"
-                              >
+                              <div key={message.id} className="chat-summary-message-row">
                                 <span
                                   className={`chat-summary-badge badge-${getActionLabel(
                                     message
@@ -424,13 +398,9 @@ const ChatSummaryPage = () => {
                                   <p>{message.content}</p>
 
                                   <div className="chat-summary-message-meta">
-                                    <span>
-                                      {formatDateTime(message.createdAt)}
-                                    </span>
+                                    <span>{formatDateTime(message.createdAt)}</span>
                                     <span>Classroom: {message.classroomId}</span>
-                                    <span>
-                                      Flagged: {String(message.flagged)}
-                                    </span>
+                                    <span>Flagged: {String(message.flagged)}</span>
                                   </div>
                                 </div>
                               </div>

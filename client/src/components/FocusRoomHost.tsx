@@ -112,15 +112,8 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
     socket,
   } = useFocusRoomSocket(classroomId);
 
-  const {
-    messages,
-    sendMessage,
-    pendingMessage,
-    forceSend,
-    cancelPending,
-    isSending,
-    isBlocked,
-  } = useChat(socket, classroomId);
+  const { messages, sendMessage, pendingMessage, forceSend, cancelPending, isSending, isBlocked } =
+    useChat(socket, classroomId);
 
   const { user } = useAuth();
   const currentUserId = user?._id ?? '';

@@ -41,7 +41,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const staleMessagesRef = useRef<ChatMessage[] | null>(null);
 
-    useLayoutEffect(() => {
+  useLayoutEffect(() => {
     staleMessagesRef.current = messages;
     setVisibleMessages([]);
     setInputValue('');
@@ -67,10 +67,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
     if (isSending) return;
 
     const wasAccepted = messages.some((message) => {
-      return (
-        message.userId === currentUserId &&
-        message.content === submittedMessage
-      );
+      return message.userId === currentUserId && message.content === submittedMessage;
     });
 
     if (wasAccepted) {
@@ -150,9 +147,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
           <div className="flex-1 flex flex-col items-center justify-center gap-2 text-[var(--ink-light)]">
             <MessageCircle size={28} className="opacity-40" />
 
-            <p className="font-['Press_Start_2P'] text-[10px] m-0">
-              No messages yet
-            </p>
+            <p className="font-['Press_Start_2P'] text-[10px] m-0">No messages yet</p>
 
             <p className="text-[10px] m-0">Say hi to your classmates!</p>
           </div>
@@ -251,8 +246,8 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
                   marginBottom: '8px',
                 }}
               >
-                This message may be inappropriate. Press Enter to edit it, or
-                click Send anyway to send it.
+                This message may be inappropriate. Press Enter to edit it, or click Send anyway to
+                send it.
               </div>
 
               <div
@@ -339,8 +334,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
                   marginBottom: '8px',
                 }}
               >
-                This message was blocked because it may be inappropriate. Press
-                Enter to edit.
+                This message was blocked because it may be inappropriate. Press Enter to edit.
               </div>
 
               <div

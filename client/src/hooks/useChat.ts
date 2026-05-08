@@ -16,7 +16,7 @@ export const useChat = (socket: Socket | null, classroomId?: string) => {
   const [isBlocked, setIsBlocked] = useState(false);
 
   // Reset chat state when classroom changes
-    useEffect(() => {
+  useEffect(() => {
     setMessages([]);
     setPendingMessage(null);
     setIsBlocked(false);

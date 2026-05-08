@@ -2,10 +2,7 @@ import type { Socket, Namespace } from 'socket.io';
 import { findCurrentClassroom, classroomBroadcastName } from './roomState';
 import { logger } from '../utils/logger';
 import { ChatMessage } from '../types/chatMessage';
-import {
-  saveMessage,
-  updateMessage,
-} from '../services/chatService';
+import { saveMessage, updateMessage } from '../services/chatService';
 import { moderateMessage } from '../services/moderationService';
 import User from '../models/User';
 
@@ -28,10 +25,7 @@ const getChatDisplayUser = (user: any) => {
   };
 };
 
-export const registerChatHandlers = (
-  socket: Socket,
-  namespace: Namespace
-): void => {
+export const registerChatHandlers = (socket: Socket, namespace: Namespace): void => {
   // preview-send (1st moderation step)
   socket.on('chat:preview-send', async (payload) => {
     const content = typeof payload?.content === 'string' ? payload.content : '';
@@ -66,7 +60,6 @@ export const registerChatHandlers = (
     const safeContent = trimmed.slice(0, 500);
 
     try {
-
       const freshUser = await User.findById(user._id);
       const chatUser = getChatDisplayUser(freshUser || user);
 
@@ -132,9 +125,7 @@ export const registerChatHandlers = (
         `User ${message.userId} sent message in classroom ${classroomId}`
       );
 
-      namespace
-        .to(classroomBroadcastName(classroomId))
-        .emit('chat:message', message);
+      namespace.to(classroomBroadcastName(classroomId)).emit('chat:message', message);
     } catch (error) {
       logger.error(
         'chatSocket -> chat:preview-send',
@@ -182,9 +173,7 @@ export const registerChatHandlers = (
         },
       };
 
-      namespace
-        .to(classroomBroadcastName(classroomId))
-        .emit('chat:message', message);
+      namespace.to(classroomBroadcastName(classroomId)).emit('chat:message', message);
 
       logger.warn(
         'chatSocket -> force-send',
@@ -193,9 +182,7 @@ export const registerChatHandlers = (
     } catch (error) {
       logger.error(
         'chatSocket -> force-send',
-        `Failed to force send message: ${
-          error instanceof Error ? error.message : String(error)
-        }`
+        `Failed to force send message: ${error instanceof Error ? error.message : String(error)}`
       );
 
       socket.emit('chat:error', {

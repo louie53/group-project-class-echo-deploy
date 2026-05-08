@@ -25,10 +25,7 @@ export const getRecentMessages = async (classroomId: string, limit = 50) => {
     .lean(); // return plain objects (faster)
 };
 
-export const updateMessage = async (
-  id: string,
-  update: Record<string, unknown>
-) => {
+export const updateMessage = async (id: string, update: Record<string, unknown>) => {
   return ChatMessageModel.findByIdAndUpdate(id, update, {
     new: true,
     runValidators: true,
