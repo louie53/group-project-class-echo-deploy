@@ -2,11 +2,36 @@ import type { Socket, Namespace } from 'socket.io';
 import { findCurrentClassroom, classroomBroadcastName } from './roomState';
 import { logger } from '../utils/logger';
 import { ChatMessage } from '../types/chatMessage';
-import { saveMessage, getRecentMessages, updateMessage } from '../services/chatService';
+import {
+  saveMessage,
+  updateMessage,
+} from '../services/chatService';
 import { moderateMessage } from '../services/moderationService';
+import User from '../models/User';
 
-export const registerChatHandlers = (socket: Socket, namespace: Namespace): void => {
+const DEFAULT_CHAT_NAME = 'Anonymous';
+const DEFAULT_CHAT_AVATAR = '/images/profileAvatar/0.png';
 
+const getChatDisplayUser = (user: any) => {
+  const nicknameVisible = user.profile?.privacy?.nicknameVisible;
+
+  if (nicknameVisible === false) {
+    return {
+      name: DEFAULT_CHAT_NAME,
+      avatar: DEFAULT_CHAT_AVATAR,
+    };
+  }
+
+  return {
+    name: user.profile?.displayName || user.name || DEFAULT_CHAT_NAME,
+    avatar: user.avatar || DEFAULT_CHAT_AVATAR,
+  };
+};
+
+export const registerChatHandlers = (
+  socket: Socket,
+  namespace: Namespace
+): void => {
   // preview-send (1st moderation step)
   socket.on('chat:preview-send', async (payload) => {
     const content = typeof payload?.content === 'string' ? payload.content : '';
@@ -41,6 +66,10 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
     const safeContent = trimmed.slice(0, 500);
 
     try {
+
+      const freshUser = await User.findById(user._id);
+      const chatUser = getChatDisplayUser(freshUser || user);
+
       // run AI moderation
       const moderation = await moderateMessage(safeContent);
 
@@ -52,8 +81,8 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
       const saved = await saveMessage({
         classroomId: classroomId!,
         userId: user._id.toString(),
-        name: user.name,
-        avatar: user.avatar,
+        name: chatUser.name,
+        avatar: chatUser.avatar,
         content: safeContent,
         createdAt: now,
         moderation,
@@ -61,8 +90,8 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
 
       const message: ChatMessage = {
         userId: user._id.toString(),
-        avatar: user.avatar,
-        name: user.name,
+        avatar: chatUser.avatar,
+        name: chatUser.name,
         content: safeContent,
         createdAt: now.toISOString(),
         moderation,
@@ -103,7 +132,9 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
         `User ${message.userId} sent message in classroom ${classroomId}`
       );
 
-      namespace.to(classroomBroadcastName(classroomId)).emit('chat:message', message);
+      namespace
+        .to(classroomBroadcastName(classroomId))
+        .emit('chat:message', message);
     } catch (error) {
       logger.error(
         'chatSocket -> chat:preview-send',
@@ -119,57 +150,57 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
   });
 
   // force-send (user overrides warning)
-socket.on('chat:force-send', async (payload) => {
-  const { messageId } = payload;
+  socket.on('chat:force-send', async (payload) => {
+    const { messageId } = payload;
 
-  const user = socket.data.user;
-  const classroomId = findCurrentClassroom(socket);
+    const user = socket.data.user;
+    const classroomId = findCurrentClassroom(socket);
 
-  if (!user || !classroomId) return;
+    if (!user || !classroomId) return;
 
-  try {
-const savedMessage = await updateMessage(messageId, {
-  'moderation.forced': true,
-});
-
-    if (!savedMessage) {
-      socket.emit('chat:error', {
-        message: 'Message not found',
+    try {
+      const savedMessage = await updateMessage(messageId, {
+        'moderation.forced': true,
       });
-      return;
+
+      if (!savedMessage) {
+        socket.emit('chat:error', {
+          message: 'Message not found',
+        });
+        return;
+      }
+
+      const message: ChatMessage = {
+        userId: savedMessage.userId.toString(),
+        avatar: savedMessage.avatar || DEFAULT_CHAT_AVATAR,
+        name: savedMessage.name,
+        content: savedMessage.content,
+        createdAt: savedMessage.createdAt.toISOString(),
+        moderation: {
+          ...savedMessage.moderation,
+          forced: true,
+        },
+      };
+
+      namespace
+        .to(classroomBroadcastName(classroomId))
+        .emit('chat:message', message);
+
+      logger.warn(
+        'chatSocket -> force-send',
+        `User ${user._id} ignored warning and sent message ${messageId}`
+      );
+    } catch (error) {
+      logger.error(
+        'chatSocket -> force-send',
+        `Failed to force send message: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+
+      socket.emit('chat:error', {
+        message: 'Failed to force send message',
+      });
     }
-
-    const message: ChatMessage = {
-      userId: savedMessage.userId.toString(),
-      avatar: savedMessage.avatar || '',
-      name: savedMessage.name, 
-      content: savedMessage.content,
-      createdAt: savedMessage.createdAt.toISOString(),
-      moderation: {
-        ...savedMessage.moderation,
-        forced: true,
-      },
-    };
-
-    namespace
-      .to(classroomBroadcastName(classroomId))
-      .emit('chat:message', message);
-
-    logger.warn(
-      'chatSocket -> force-send',
-      `User ${user._id} ignored warning and sent message ${messageId}`
-    );
-  } catch (error) {
-    logger.error(
-      'chatSocket -> force-send',
-      `Failed to force send message: ${
-        error instanceof Error ? error.message : String(error)
-      }`
-    );
-
-    socket.emit('chat:error', {
-      message: 'Failed to force send message',
-    });
-  }
-});
+  });
 };
