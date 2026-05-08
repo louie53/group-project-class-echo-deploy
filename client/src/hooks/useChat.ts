@@ -4,7 +4,16 @@ import type { ChatMessage } from '../types/chatMessage';
 import { logger } from '../utils/logger';
 
 export const useChat = (socket: Socket | null) => {
+  // console.log(socket);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+
+  const [pendingMessage, setPendingMessage] = useState<null | {
+    messageId: string;
+    content: string;
+    moderation: any;
+  }>(null);
+
+  const [isSending, setIsSending] = useState(false);
 
   useEffect(() => {
     if (!socket) {
@@ -15,53 +24,70 @@ export const useChat = (socket: Socket | null) => {
     logger.info('useChat', 'Attaching socket listeners');
 
     const handleHistory = (history: ChatMessage[]) => {
-      logger.info('useChat', `History received (${history.length} messages)`);
       setMessages(history);
     };
 
     const handleMessage = (message: ChatMessage) => {
-      logger.info('useChat', `New message from ${message.userId}`);
       setMessages((prev) => [...prev, message]);
+      setIsSending(false);
+    };
+
+    const handleWarn = (data: any) => {
+      logger.warn('useChat', 'Message requires confirmation');
+      setPendingMessage(data.payload);
+      setIsSending(false);
     };
 
     const handleError = (err: { message: string }) => {
       logger.error('useChat', `Chat error: ${err.message}`);
+      setIsSending(false);
     };
 
     socket.on('chat:history', handleHistory);
     socket.on('chat:message', handleMessage);
+    socket.on('chat:warn', handleWarn);
     socket.on('chat:error', handleError);
 
     return () => {
-      logger.info('useChat', 'Detaching socket listeners');
-
       socket.off('chat:history', handleHistory);
       socket.off('chat:message', handleMessage);
+      socket.off('chat:warn', handleWarn);
       socket.off('chat:error', handleError);
     };
   }, [socket]);
 
   const sendMessage = useCallback(
     (content: string) => {
-      if (!socket) {
-        // logger.warn('useChat', 'sendMessage called but socket is null');
-        return;
-      }
+      if (!socket) return;
+      if (!content.trim()) return;
+      if (isSending) return;
 
-      if (!content.trim()) {
-        logger.warn('useChat', 'Empty message ignored');
-        return;
-      }
+      setIsSending(true);
 
-      logger.info('useChat', 'Sending message');
-
-      socket.emit('chat:send', { content });
+      socket.emit('chat:preview-send', { content });
     },
-    [socket]
+    [socket, isSending]
   );
+
+  const forceSend = useCallback(() => {
+    if (!socket || !pendingMessage) return;
+
+    setIsSending(true);
+
+    socket.emit('chat:force-send', pendingMessage);
+    setPendingMessage(null);
+  }, [socket, pendingMessage]);
+
+  const cancelPending = useCallback(() => {
+    setPendingMessage(null);
+  }, []);
 
   return {
     messages,
     sendMessage,
+    pendingMessage,
+    forceSend,
+    cancelPending,
+    isSending,
   };
 };

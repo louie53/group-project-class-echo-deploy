@@ -6,6 +6,10 @@ interface RealtimeChatProps {
   messages: ChatMessage[];
   onSendMessage: (content: string) => void;
   currentUserId: string;
+  pendingMessage: any;
+  onForceSend: () => void;
+  onCancelPending: () => void;
+  isSending: boolean;
 }
 
 const formatTimestamp = (ts: string): string => {
@@ -16,7 +20,15 @@ const formatTimestamp = (ts: string): string => {
   return `[${hh}:${mm}]`;
 };
 
-const RealtimeChat: React.FC<RealtimeChatProps> = ({ messages, onSendMessage, currentUserId }) => {
+const RealtimeChat: React.FC<RealtimeChatProps> = ({
+  messages,
+  onSendMessage,
+  currentUserId,
+  pendingMessage,
+  onForceSend,
+  onCancelPending,
+  isSending,
+}) => {
   const [inputValue, setInputValue] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -24,12 +36,22 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ messages, onSendMessage, cu
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
+  // clear input only when message is actually sent (not on warn)
+  useEffect(() => {
+    if (!pendingMessage && !isSending) {
+      setInputValue('');
+    }
+  }, [pendingMessage, isSending]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
     const trimmed = inputValue.trim();
-    if (!trimmed) return;
+
+    // prevent sending while already sending
+    if (!trimmed || isSending) return;
+
     onSendMessage(trimmed);
-    setInputValue('');
   };
 
   return (
@@ -107,6 +129,99 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({ messages, onSendMessage, cu
 
         <div ref={messagesEndRef} />
       </div>
+
+      {/* 🔥 ADDED: Soft moderation warning UI */}
+      {pendingMessage && (
+        <div
+          className="mx-3 mb-2 p-3 rounded-md border-2"
+          style={{
+            background: '#fff3c4',
+            borderColor: '#9a5a12',
+            boxShadow: '2px 2px 0 var(--shadow)',
+          }}
+        >
+          <div className="flex gap-2 items-start">
+            <div style={{ fontSize: '16px' }}>⚠️</div>
+
+            <div className="flex-1">
+              <div
+                style={{
+                  fontFamily: "'Press Start 2P', monospace",
+                  fontSize: '8px',
+                  color: 'var(--ink)',
+                  marginBottom: '6px',
+                }}
+              >
+                Offensive message?
+              </div>
+
+              <div
+                style={{
+                  fontSize: '11px',
+                  color: 'var(--ink-light)',
+                  marginBottom: '8px',
+                }}
+              >
+                This message may be offensive. Do you still want to send it?
+              </div>
+
+              <div
+                style={{
+                  background: 'var(--bg-panel)',
+                  border: '2px solid #c08a30',
+                  padding: '6px',
+                  fontSize: '11px',
+                  color: 'var(--ink)',
+                  marginBottom: '8px',
+                  wordBreak: 'break-word',
+                }}
+              >
+                “{pendingMessage.content}”
+              </div>
+
+              <div className="flex justify-end gap-2">
+                {/*  Edit button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInputValue(pendingMessage.content);
+                    onCancelPending();
+                  }}
+                  style={{
+                    padding: '6px 10px',
+                    fontSize: '11px',
+                    border: '2px solid var(--border)',
+                    background: 'var(--bg-panel)',
+                    boxShadow: '2px 2px 0 var(--shadow)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Edit
+                </button>
+
+                {/* ADDED: Force send button */}
+                <button
+                  type="button"
+                  onClick={onForceSend}
+                  disabled={isSending}
+                  style={{
+                    padding: '6px 10px',
+                    fontSize: '11px',
+                    border: '2px solid var(--shadow)',
+                    background: 'var(--red-btn)',
+                    color: 'white',
+                    boxShadow: '2px 2px 0 var(--shadow)',
+                    opacity: isSending ? 0.4 : 1,
+                    cursor: isSending ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  Send anyway
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Input */}
       <form
