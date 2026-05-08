@@ -3,8 +3,8 @@ import { findCurrentClassroom, classroomBroadcastName } from './roomState';
 import { logger } from '../utils/logger';
 import { ChatMessage } from '../types/chatMessage';
 import { saveMessage, getRecentMessages } from '../services/chatService';
+import { moderateMessage } from '../services/moderationService';
 
-// Handles chat-related events for a connected socket
 export const registerChatHandlers = (socket: Socket, namespace: Namespace): void => {
   socket.on('chat:load', async () => {
     const classroomId = findCurrentClassroom(socket);
@@ -18,12 +18,13 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
 
     try {
       const messages = await getRecentMessages(classroomId);
-
       socket.emit('chat:history', messages.reverse());
     } catch (error) {
       logger.error(
         'chatSocket -> chat:load',
-        `Failed to load chat history for classroom ${classroomId}: ${error instanceof Error ? error.message : String(error)}`
+        `Failed to load chat history for classroom ${classroomId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`
       );
 
       socket.emit('chat:error', {
@@ -36,13 +37,11 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
     const content = typeof payload?.content === 'string' ? payload.content : '';
     const user = socket.data.user;
 
-    // Guard: user must exist (should be set by auth middleware)
     if (!user) {
       socket.emit('chat:error', { message: 'Unauthorized' });
       return;
     }
 
-    // Find current classroom
     const classroomId = findCurrentClassroom(socket);
 
     if (!classroomId) {
@@ -52,7 +51,6 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
       return;
     }
 
-    // Basic validation
     const trimmed = typeof content === 'string' ? content.trim() : '';
 
     if (!trimmed) {
@@ -62,39 +60,61 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
       return;
     }
 
-    const now = new Date();
-
-    const message: ChatMessage = {
-      userId: user._id.toString(),
-      avatar: user.avatar,
-      name: user.name,
-      content: trimmed.slice(0, 500),
-      createdAt: now.toISOString(), //for client, we use ISO string; DB will store as Date
-    };
+    const safeContent = trimmed.slice(0, 500);
 
     try {
-      // Save to DB
+      // 1. moderation
+      const moderation = await moderateMessage(safeContent);
+
+      const now = new Date();
+
+      const message: ChatMessage = {
+        userId: user._id.toString(),
+        avatar: user.avatar,
+        name: user.name,
+        content: safeContent,
+        createdAt: now.toISOString(),
+        moderation,
+      };
+
+      // 2. Always DB save
       await saveMessage({
         classroomId,
         userId: message.userId,
         name: message.name,
         avatar: message.avatar,
         content: message.content,
-        createdAt: now, // DB uses Date
+        createdAt: now,
+        moderation: message.moderation,
       });
 
-      // Log
+      // 3. flagged == flase, broadcast. flagged == true, block + log
+      if (moderation.flagged) {
+        logger.warn(
+          'chatSocket -> moderation:block',
+          `Blocked message from user ${user._id} in classroom ${classroomId}`
+        );
+
+        socket.emit('chat:error', {
+          message: 'Message blocked by moderation',
+        });
+
+        return;
+      }
+
       logger.info(
         'chatSocket -> chat:send',
         `User ${message.userId} sent message in classroom ${classroomId}`
       );
 
-      // Broadcast to classroom
+      // 4. broadcast
       namespace.to(classroomBroadcastName(classroomId)).emit('chat:message', message);
     } catch (error) {
       logger.error(
         'chatSocket -> chat:send',
-        `Failed to save message for user ${user._id}: ${error instanceof Error ? error.message : String(error)}`
+        `Failed to process message for user ${user._id}: ${
+          error instanceof Error ? error.message : String(error)
+        }`
       );
 
       socket.emit('chat:error', {

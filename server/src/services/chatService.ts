@@ -1,4 +1,5 @@
 import ChatMessageModel from '../models/ChatMessage';
+import { ModerationResult } from '../types/moderationCategories';
 
 // Data shape for saving a message
 interface SaveMessageInput {
@@ -8,6 +9,7 @@ interface SaveMessageInput {
   avatar?: string;
   content: string;
   createdAt: Date;
+  moderation: ModerationResult;
 }
 
 // Save a chat message to MongoDB
