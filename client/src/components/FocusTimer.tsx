@@ -82,18 +82,6 @@ function secsToDisplay(secs: number): string {
   return `${m}:${s}`;
 }
 
-function parseInput(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (/^\d{1,2}:\d{2}$/.test(trimmed)) {
-    const [mStr, sStr] = trimmed.split(':');
-    const total = Math.min(Number(mStr), 99) * 60 + Math.min(Number(sStr), 59);
-    return total > 0 ? total : null;
-  }
-  const n = parseInt(trimmed, 10);
-  if (!isNaN(n) && n > 0) return Math.min(n, 99) * 60;
-  return null;
-}
-
 /** Build room status from current arrays — only display=true items are included. */
 function buildStatus(objs: NoteItem[], notes: NoteItem[]): FocusRoomMemberStatus {
   const visibleObjs = objs.filter((o) => o.display && o.text.trim());
@@ -110,7 +98,10 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
   const [isRunning, setIsRunning] = useState(false);
   const [timeLeft, setTimeLeft] = useState(DEFAULT_FOCUS);
   const [editing, setEditing] = useState(false);
-  const [inputVal, setInputVal] = useState('');
+  const [editMins, setEditMins] = useState('');
+  const [editSecs, setEditSecs] = useState('');
+  const minsInputRef = useRef<HTMLInputElement>(null);
+  const secsInputRef = useRef<HTMLInputElement>(null);
 
   // ── Note state ───────────────────────────────────────────────
   const [objectives, setObjectives] = useState<NoteItem[]>(EMPTY_OBJECTIVES);
@@ -132,16 +123,11 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
   // capture stale values. See docs/focus-history.md for the full
   // Fresh-Start-vs-Resume rule.
   const recordIdRef = useRef<string | null>(null);
-  // Render-driving mirror of `recordIdRef !== null`. Drives the
-  // mode-toggle disabled UI per the doc's UX constraint.
-  const [hasOpenRecord, setHasOpenRecord] = useState(false);
-
   // Idempotent close + clear. Safe to call when no record is in flight.
   const finalizeRecord = (status: ClientCloseStatus) => {
     const id = recordIdRef.current;
     if (!id) return;
     recordIdRef.current = null;
-    setHasOpenRecord(false);
     void closeFocusHistory(id, status);
   };
 
@@ -232,11 +218,11 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
   // ── Timer controls ───────────────────────────────────────────
   const handleModeSelect = (next: 'focus' | 'break') => {
     if (next === mode) return;
-    // UX rule (see docs/focus-history.md): mode is locked while a
-    // record is in flight. The button is supposed to be disabled in
-    // that state, but guard here too so a stale render or HMR can't
-    // sneak through and produce orphan records of the wrong mode.
-    if (recordIdRef.current) return;
+    // Locked while actively running; pausing first is required so the
+    // in-flight record can be cleanly closed before a new mode begins.
+    if (isRunning) return;
+    // If switching from a paused-but-not-stopped state, close the record.
+    finalizeRecord('stopped');
     setMode(next);
     setTimeLeft(next === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK);
   };
@@ -278,7 +264,6 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
     })
       .then((rec) => {
         recordIdRef.current = rec._id;
-        setHasOpenRecord(true);
       })
       .catch(() => {
         // Already logged in the service. Leave recordIdRef null so the
@@ -298,16 +283,25 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
   };
 
   const handleDisplayClick = () => {
-    if (!isRunning) {
-      setInputVal(secsToDisplay(timeLeft));
+    if (!isRunning && !editing) {
+      setEditMins(String(Math.floor(timeLeft / 60)).padStart(2, '0'));
+      setEditSecs(String(timeLeft % 60).padStart(2, '0'));
       setEditing(true);
     }
   };
 
   const commitEdit = () => {
-    const parsed = parseInput(inputVal);
-    if (parsed !== null) setTimeLeft(parsed);
+    const m = Math.min(parseInt(editMins || '0', 10), 99);
+    const s = Math.min(parseInt(editSecs || '0', 10), 59);
+    const total = m * 60 + s;
+    if (total > 0) setTimeLeft(total);
     setEditing(false);
+  };
+
+  const handleTimerBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    const related = e.relatedTarget as Element | null;
+    if (related === minsInputRef.current || related === secsInputRef.current) return;
+    commitEdit();
   };
 
   // ── Render ───────────────────────────────────────────────────
@@ -326,17 +320,59 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
           style={{ cursor: !isRunning ? 'text' : 'default' }}
         >
           {editing ? (
-            <input
-              className="sdv-timer-input"
-              autoFocus
-              value={inputVal}
-              onChange={(e) => setInputVal(e.target.value)}
-              onBlur={commitEdit}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') commitEdit();
-                if (e.key === 'Escape') setEditing(false);
-              }}
-            />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <input
+                ref={minsInputRef}
+                className="sdv-timer-input"
+                style={{ width: '2.5ch', padding: 0, textAlign: 'center' }}
+                autoFocus
+                value={editMins}
+                maxLength={2}
+                inputMode="numeric"
+                onChange={(e) => {
+                  const v = e.target.value.replace(/\D/g, '').slice(0, 2);
+                  setEditMins(v);
+                  if (v.length === 2) secsInputRef.current?.focus();
+                }}
+                onBlur={handleTimerBlur}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') commitEdit();
+                  if (e.key === 'Escape') setEditing(false);
+                  if (e.key === 'Tab') {
+                    e.preventDefault();
+                    secsInputRef.current?.focus();
+                  }
+                }}
+              />
+              <span
+                className="sdv-timer-text"
+                style={{ display: 'inline', flexShrink: 0, userSelect: 'none' }}
+              >
+                :
+              </span>
+              <input
+                ref={secsInputRef}
+                className="sdv-timer-input"
+                style={{ width: '2.5ch', padding: 0, textAlign: 'center' }}
+                value={editSecs}
+                maxLength={2}
+                inputMode="numeric"
+                onChange={(e) => {
+                  const v = e.target.value.replace(/\D/g, '').slice(0, 2);
+                  setEditSecs(v);
+                }}
+                onBlur={handleTimerBlur}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') commitEdit();
+                  if (e.key === 'Escape') setEditing(false);
+                  if (e.key === 'Backspace' && !editSecs) minsInputRef.current?.focus();
+                  if (e.key === 'Tab') {
+                    e.preventDefault();
+                    minsInputRef.current?.focus();
+                  }
+                }}
+              />
+            </div>
           ) : (
             <span className="sdv-timer-text">{secsToDisplay(timeLeft)}</span>
           )}
@@ -344,25 +380,25 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
 
         <div className="sdv-divider" />
 
-        {/* Focus / Break toggle. Disabled while a record is in flight —
-            see docs/focus-history.md "UX 约束". Disabling prevents the
-            mode-mid-session edge case at the data layer (mode is
-            immutable per record). */}
+        {/* Focus / Break toggle. Locked (not disabled) while a record is
+            in flight — using disabled would make the UA stylesheet override
+            sdv-mode-active opacity and hide which mode is selected. The
+            handleModeSelect guard already blocks switches mid-session. */}
         <p className="sdv-section-title">Select Focus Type</p>
         <div className="sdv-mode-toggle">
           <button
             className={`sdv-mode-btn${mode === 'focus' ? ' sdv-mode-active' : ' sdv-mode-dimmed'}`}
             onClick={() => handleModeSelect('focus')}
-            disabled={hasOpenRecord}
-            title={hasOpenRecord ? 'Reset the timer to switch mode' : 'Focus mode'}
+            style={isRunning ? { cursor: 'not-allowed' } : undefined}
+            title={isRunning ? 'Pause first to switch mode' : 'Focus mode'}
           >
             <img className="sdv-btn-img" src="/Focus.png" alt="Focus" />
           </button>
           <button
             className={`sdv-mode-btn${mode === 'break' ? ' sdv-mode-active' : ' sdv-mode-dimmed'}`}
             onClick={() => handleModeSelect('break')}
-            disabled={hasOpenRecord}
-            title={hasOpenRecord ? 'Reset the timer to switch mode' : 'Break mode'}
+            style={isRunning ? { cursor: 'not-allowed' } : undefined}
+            title={isRunning ? 'Pause first to switch mode' : 'Break mode'}
           >
             <img className="sdv-btn-img" src="/Break.png" alt="Break" />
           </button>
