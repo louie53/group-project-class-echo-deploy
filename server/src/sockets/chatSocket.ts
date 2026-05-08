@@ -6,33 +6,6 @@ import { saveMessage, getRecentMessages, updateMessage } from '../services/chatS
 import { moderateMessage } from '../services/moderationService';
 
 export const registerChatHandlers = (socket: Socket, namespace: Namespace): void => {
-  //Load chat history - It is not called from the client because it is no longer used.
-  socket.on('chat:load', async () => {
-    const classroomId = findCurrentClassroom(socket);
-
-    if (!classroomId) {
-      socket.emit('chat:error', {
-        message: 'You must join a classroom first',
-      });
-      return;
-    }
-
-    try {
-      const messages = await getRecentMessages(classroomId);
-      socket.emit('chat:history', messages.reverse());
-    } catch (error) {
-      logger.error(
-        'chatSocket -> chat:load',
-        `Failed to load chat history for classroom ${classroomId}: ${
-          error instanceof Error ? error.message : String(error)
-        }`
-      );
-
-      socket.emit('chat:error', {
-        message: 'Failed to load chat history',
-      });
-    }
-  });
 
   // preview-send (1st moderation step)
   socket.on('chat:preview-send', async (payload) => {
@@ -103,9 +76,7 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
           `Blocked message from user ${user._id} in classroom ${classroomId}`
         );
 
-        socket.emit('chat:error', {
-          message: 'Message blocked by moderation',
-        });
+        socket.emit('chat:block');
 
         return;
       }
@@ -113,11 +84,8 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
       // ⚠️ WARN (soft moderation)
       if (moderation.action === 'warn') {
         socket.emit('chat:warn', {
-          message: 'This message may be offensive. Send anyway?',
           payload: {
-            messageId: saved._id,
             content: safeContent,
-            moderation,
           },
         });
 

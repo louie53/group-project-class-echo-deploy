@@ -8,12 +8,12 @@ export const useChat = (socket: Socket | null) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   const [pendingMessage, setPendingMessage] = useState<null | {
-    messageId: string;
     content: string;
-    moderation: any;
   }>(null);
 
   const [isSending, setIsSending] = useState(false);
+
+  const [blockedNotice, setBlockedNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!socket) {
@@ -23,19 +23,28 @@ export const useChat = (socket: Socket | null) => {
 
     logger.info('useChat', 'Attaching socket listeners');
 
-    const handleHistory = (history: ChatMessage[]) => {
-      setMessages(history);
-    };
-
     const handleMessage = (message: ChatMessage) => {
       setMessages((prev) => [...prev, message]);
       setIsSending(false);
+      setBlockedNotice(null);
     };
 
     const handleWarn = (data: any) => {
       logger.warn('useChat', 'Message requires confirmation');
       setPendingMessage(data.payload);
       setIsSending(false);
+      setBlockedNotice(null);
+    };
+
+    const handleBlock = () => {
+      logger.warn('useChat', 'Message blocked by moderation');
+
+      setIsSending(false);
+      setPendingMessage(null);
+
+      setBlockedNotice(
+        'Your message was blocked because it may be inappropriate.'
+      );
     };
 
     const handleError = (err: { message: string }) => {
@@ -43,15 +52,15 @@ export const useChat = (socket: Socket | null) => {
       setIsSending(false);
     };
 
-    socket.on('chat:history', handleHistory);
     socket.on('chat:message', handleMessage);
     socket.on('chat:warn', handleWarn);
+    socket.on('chat:block', handleBlock);
     socket.on('chat:error', handleError);
 
     return () => {
-      socket.off('chat:history', handleHistory);
       socket.off('chat:message', handleMessage);
       socket.off('chat:warn', handleWarn);
+      socket.off('chat:block', handleBlock);
       socket.off('chat:error', handleError);
     };
   }, [socket]);
@@ -63,6 +72,7 @@ export const useChat = (socket: Socket | null) => {
       if (isSending) return;
 
       setIsSending(true);
+      setBlockedNotice(null);
 
       socket.emit('chat:preview-send', { content });
     },
@@ -73,13 +83,19 @@ export const useChat = (socket: Socket | null) => {
     if (!socket || !pendingMessage) return;
 
     setIsSending(true);
+    setBlockedNotice(null);
 
     socket.emit('chat:force-send', pendingMessage);
+
     setPendingMessage(null);
   }, [socket, pendingMessage]);
 
   const cancelPending = useCallback(() => {
     setPendingMessage(null);
+  }, []);
+
+  const clearBlockedNotice = useCallback(() => {
+    setBlockedNotice(null);
   }, []);
 
   return {
@@ -89,5 +105,7 @@ export const useChat = (socket: Socket | null) => {
     forceSend,
     cancelPending,
     isSending,
+    blockedNotice,
+    clearBlockedNotice,
   };
 };
