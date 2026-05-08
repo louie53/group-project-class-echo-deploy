@@ -1,9 +1,6 @@
-// Co-locates SeatedCharacter / CharacterInfo with the renderer. Seat
-// coordinates moved to constants/roomScenes.ts so each scene owns its own
-// layout. Vite's fast-refresh prefers files that only export components,
-// but splitting these tightly-coupled types into another module would
-// just shuffle definitions around — disable the rule for clarity.
-/* eslint-disable react-refresh/only-export-components */
+// Co-locates SeatedCharacter / CharacterInfo type exports with the
+// renderer. Seat coordinates moved to constants/roomScenes.ts so each
+// scene owns its own layout.
 import { useRef, useCallback, useState, useEffect, useMemo } from 'react';
 import type { CharacterSprite } from '../constants/characterSprites';
 import { ROOM_SCENES, type SceneId, type SceneSeat } from '../constants/roomScenes';

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -18,12 +18,16 @@ import { logger } from '../utils/logger';
  * sessionStorage), so a hard refresh / deep-link arrives with `current`
  * still null. The URL is the source of truth, and this binder is what
  * turns that URL back into a fully populated active room.
+ *
+ * No local status state — `alreadyInRoom` is derived from the room
+ * context, and flips to `true` on the render after `enterRoom`. That's
+ * what gates the spinner vs null, so the effect never has to call
+ * setState itself (only `enterRoom`, deferred behind `await`).
  */
 const RoomRouteBinder = () => {
   const { classroomId } = useParams<{ classroomId: string }>();
   const { current, enterRoom } = useCurrentRoom();
   const navigate = useNavigate();
-  const [status, setStatus] = useState<'idle' | 'loading' | 'done'>('idle');
 
   // Skip the fetch if we're already in this room — entering via the map
   // already wired up enterRoom with full data; refetching would be wasted
@@ -35,13 +39,9 @@ const RoomRouteBinder = () => {
       navigate('/', { replace: true });
       return;
     }
-    if (alreadyInRoom) {
-      setStatus('done');
-      return;
-    }
+    if (alreadyInRoom) return;
 
     let cancelled = false;
-    setStatus('loading');
 
     (async () => {
       try {
@@ -73,7 +73,6 @@ const RoomRouteBinder = () => {
         };
 
         enterRoom(classroomId, result.classroom, fullBuilding);
-        setStatus('done');
       } catch (error) {
         if (cancelled) return;
         logger.error('RoomRouteBinder', 'Failed to load classroom', error);
@@ -87,7 +86,7 @@ const RoomRouteBinder = () => {
     };
   }, [classroomId, alreadyInRoom, enterRoom, navigate]);
 
-  if (status === 'done') return null;
+  if (alreadyInRoom) return null;
 
   return (
     <div className="min-h-[60vh] flex items-center justify-center bg-[var(--bg)]">
