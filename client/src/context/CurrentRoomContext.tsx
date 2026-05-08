@@ -1,34 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-import {
-  CURRENT_ROOM_STORAGE_KEY,
-  CurrentRoomContext,
-  type CurrentRoomState,
-} from './current-room-context';
+import { CurrentRoomContext, type CurrentRoomState } from './current-room-context';
 import { useAuth } from '../hooks/useAuth';
-import { logger } from '../utils/logger';
 import type { Building, ClassroomApi } from '../types';
 
-const readClassroomIdFromSession = (): string | null => {
-  try {
-    const raw = sessionStorage.getItem(CURRENT_ROOM_STORAGE_KEY);
-    if (!raw || typeof raw !== 'string') return null;
-    return raw;
-  } catch (err) {
-    logger.warn('CurrentRoomProvider', 'Failed to read stored room id', err);
-    return null;
-  }
-};
-
 export const CurrentRoomProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Hydrate classroomId from sessionStorage so a hard refresh on a focus-room
-  // URL — or on /profile while still "in" a room — restores the membership.
-  // classroom/building are not persisted; they live in memory only and may
-  // be undefined post-refresh until the user re-enters via the map.
-  const [current, setCurrent] = useState<CurrentRoomState | null>(() => {
-    const id = readClassroomIdFromSession();
-    return id ? { classroomId: id } : null;
-  });
+  // Membership lives in memory only. A hard refresh resets state to null;
+  // RoomRouteBinder rehydrates from the URL by re-fetching the classroom
+  // when the user lands on /focus-room/:id, so deep links still work.
+  const [current, setCurrent] = useState<CurrentRoomState | null>(null);
 
   const enterRoom = useCallback(
     (classroomId: string, classroom?: ClassroomApi, building?: Building) => {
@@ -52,19 +32,6 @@ export const CurrentRoomProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const leaveRoom = useCallback(() => {
     setCurrent(null);
   }, []);
-
-  // Persist only the id. Sync writes mirror the in-memory state.
-  useEffect(() => {
-    try {
-      if (current) {
-        sessionStorage.setItem(CURRENT_ROOM_STORAGE_KEY, current.classroomId);
-      } else {
-        sessionStorage.removeItem(CURRENT_ROOM_STORAGE_KEY);
-      }
-    } catch (err) {
-      logger.warn('CurrentRoomProvider', 'Failed to persist room id', err);
-    }
-  }, [current]);
 
   // Clear on logout. Tracked via a ref so the initial null-user phase (during
   // session restore) doesn't trip the clear.

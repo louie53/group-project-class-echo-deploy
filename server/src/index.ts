@@ -24,6 +24,7 @@ import authRoutes from './routes/authRoutes';
 import devAuthRoutes from './routes/devAuthRoutes';
 import userRoutes from './routes/userRoutes';
 import buildingRoutes from './routes/buildingRoutes';
+import classroomRoutes from './routes/classroomRoutes';
 import profileRoutes from './routes/profileRoutes';
 import focusHistoryRoutes from './routes/focusHistoryRoutes';
 
@@ -35,6 +36,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/dev/auth', devAuthRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/buildings', buildingRoutes);
+app.use('/api/classrooms', classroomRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/focus-history', focusHistoryRoutes);
 

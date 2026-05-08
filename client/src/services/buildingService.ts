@@ -2,6 +2,39 @@ import type { ApiResponse, BuildingApi, ClassroomApi } from '../types';
 import { logger } from '../utils/logger';
 import apiClient from './apiClient';
 
+export interface ClassroomLookupResult {
+  classroom: ClassroomApi;
+  building: BuildingApi;
+}
+
+/**
+ * Fetch a single classroom (with its building) by id. Used by
+ * RoomRouteBinder on hard refresh / deep-link to rehydrate the active
+ * room from the URL alone — no client-side persistence needed.
+ *
+ * Returns `null` when the server responds 404, so callers can route the
+ * user back to / with a "Classroom not found" toast. Other errors
+ * propagate.
+ */
+export const fetchClassroomById = async (
+  classroomId: string
+): Promise<ClassroomLookupResult | null> => {
+  try {
+    const response = await apiClient.get<unknown, ApiResponse<ClassroomLookupResult>>(
+      `/classrooms/${classroomId}`
+    );
+    return response.data;
+  } catch (error) {
+    // apiClient throws an AxiosError-shaped object on non-2xx responses;
+    // map 404 to null so the caller can branch on "not found" vs
+    // "transient/network failure".
+    const status = (error as { response?: { status?: number } })?.response?.status;
+    if (status === 404) return null;
+    logger.error('buildingService -> fetchClassroomById', 'Failed to fetch classroom', error);
+    throw error;
+  }
+};
+
 export const fetchBuildings = async (): Promise<BuildingApi[]> => {
   try {
     const response = await apiClient.get<unknown, ApiResponse<BuildingApi[]>>('/buildings');

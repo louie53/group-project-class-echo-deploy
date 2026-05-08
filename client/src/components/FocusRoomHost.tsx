@@ -119,6 +119,11 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
   const [rightWidth, setRightWidth] = useState(RIGHT_DEFAULT);
   const [leftCollapsed, setLeftCollapsed] = useState(false);
   const [rightCollapsed, setRightCollapsed] = useState(false);
+  // When true, the right panel's width change skips its CSS transition.
+  // Used on room entry to snap the panel open without an enter animation;
+  // the subsequent auto-collapse re-enables the transition so the close
+  // animation still plays.
+  const [skipRightTransition, setSkipRightTransition] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   // focusMode is now an explicit state — only the Fullscreen button / Esc /
   // Exit-fullscreen button toggle it. Collapsing both side panels manually
@@ -237,14 +242,22 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
 
   // Auto-collapse the chat panel after a short grace period whenever the
   // user enters a new room — keyed on classroomId so it re-fires on a
-  // room switch but NOT on every visibility toggle. Both setStates are
-  // deferred via setTimeout(...,0) so the effect body itself stays
-  // synchronous (matches react-hooks/set-state-in-effect lint rule).
+  // room switch but NOT on every visibility toggle. The "snap open" is
+  // done with the width-transition disabled (skipRightTransition=true)
+  // so users don't see the panel slide in on entry; we re-enable the
+  // transition before the auto-collapse fires so the close animation
+  // still plays. All setStates are deferred via setTimeout(...,0) to
+  // match the project's react-hooks/set-state-in-effect lint rule.
   useEffect(() => {
-    const showTimer = window.setTimeout(() => setRightCollapsed(false), 0);
+    const snapOpenTimer = window.setTimeout(() => {
+      setSkipRightTransition(true);
+      setRightCollapsed(false);
+    }, 0);
+    const restoreTimer = window.setTimeout(() => setSkipRightTransition(false), 50);
     const hideTimer = window.setTimeout(() => setRightCollapsed(true), 2000);
     return () => {
-      window.clearTimeout(showTimer);
+      window.clearTimeout(snapOpenTimer);
+      window.clearTimeout(restoreTimer);
       window.clearTimeout(hideTimer);
     };
   }, [classroomId]);
@@ -530,7 +543,7 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
             width: rightCollapsed ? COLLAPSED_STRIP : rightWidth,
             flexShrink: 0,
             overflow: 'hidden',
-            transition: sideTransition,
+            transition: skipRightTransition ? 'none' : sideTransition,
           }}
         >
           <button

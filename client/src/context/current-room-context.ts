@@ -7,7 +7,8 @@ export interface CurrentRoomState {
   /**
    * Full classroom record. In-memory only — survives in-tab navigation
    * because FocusRoomHost stays mounted, but is lost on page refresh.
-   * Host falls back to "Room <id>" for the title in that case.
+   * On hard refresh / deep-link, RoomRouteBinder refetches it from the
+   * server before rendering the room.
    */
   classroom?: ClassroomApi;
   /** Full building record. In-memory only, same lifecycle as `classroom`. */
@@ -28,8 +29,3 @@ export interface CurrentRoomContextValue {
 }
 
 export const CurrentRoomContext = createContext<CurrentRoomContextValue | undefined>(undefined);
-
-// sessionStorage holds ONLY the classroomId. classroom/building are in-memory
-// because the Host stays mounted across page navigation; on a hard refresh
-// we fall back to displaying "Room <id>" until the user re-enters via the map.
-export const CURRENT_ROOM_STORAGE_KEY = 'rushhours.currentRoom.classroomId';
