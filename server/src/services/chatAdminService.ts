@@ -11,11 +11,13 @@ export const getChatModerationSummary = async () => {
       $group: {
         _id: '$userId',
 
-        name: {
+        // This is the name/avatar used in chat.
+        // It can be Anonymous, so admin page should not rely on it.
+        chatDisplayName: {
           $first: '$name',
         },
 
-        avatar: {
+        chatAvatar: {
           $first: '$avatar',
         },
 
@@ -64,13 +66,51 @@ export const getChatModerationSummary = async () => {
       },
     },
     {
+      $addFields: {
+        userObjectId: {
+          $toObjectId: '$_id',
+        },
+      },
+    },
+    {
+      $lookup: {
+        from: 'users',
+        localField: 'userObjectId',
+        foreignField: '_id',
+        as: 'user',
+      },
+    },
+    {
+      $unwind: {
+        path: '$user',
+        preserveNullAndEmptyArrays: true,
+      },
+    },
+    {
       $project: {
         _id: 0,
         userId: '$_id',
-        name: 1,
-        avatar: {
-          $ifNull: ['$avatar', ''],
+
+        // Admin page should show the real user profile name,
+        // not the anonymous chat display name.
+        name: {
+          $ifNull: [
+            '$user.profile.displayName',
+            {
+              $ifNull: ['$user.name', '$chatDisplayName'],
+            },
+          ],
         },
+
+        avatar: {
+          $ifNull: [
+            '$user.avatar',
+            {
+              $ifNull: ['$chatAvatar', ''],
+            },
+          ],
+        },
+
         totalCount: 1,
         warnCount: 1,
         forcedCount: 1,
