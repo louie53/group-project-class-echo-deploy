@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import apiClient from '../services/apiClient';
 import './ChatSummaryPage.css';
 
@@ -33,6 +33,8 @@ interface ChatSummaryResponse {
   data: ChatSummaryUser[];
 }
 
+const ADMIN_SESSION_KEY = 'chat-summary-unlocked';
+
 const formatDateTime = (value: string): string => {
   return new Date(value).toLocaleString('en-NZ', {
     timeZone: 'Pacific/Auckland',
@@ -59,11 +61,24 @@ const ChatSummaryPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const [passwordInput, setPasswordInput] = useState('');
+  const [accessErrorMessage, setAccessErrorMessage] = useState<string | null>(
+    null
+  );
+  const [isUnlocked, setIsUnlocked] = useState(
+    sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true'
+  );
+
   const [searchKeyword, setSearchKeyword] = useState('');
   const [sortType, setSortType] = useState<SortType>('blocked');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
 
   useEffect(() => {
+    if (!isUnlocked) {
+      setIsLoading(false);
+      return;
+    }
+
     let isCancelled = false;
 
     const fetchChatSummary = async () => {
@@ -97,7 +112,39 @@ const ChatSummaryPage = () => {
     return () => {
       isCancelled = true;
     };
-  }, []);
+  }, [isUnlocked]);
+
+  const handleUnlock = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const password = import.meta.env.VITE_CHAT_SUMMARY_PASSWORD as
+      | string
+      | undefined;
+
+    if (!password) {
+      setAccessErrorMessage('Admin password is not configured.');
+      return;
+    }
+
+    if (passwordInput === password) {
+      sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+      setIsUnlocked(true);
+      setAccessErrorMessage(null);
+      setPasswordInput('');
+      return;
+    }
+
+    setAccessErrorMessage('Wrong password.');
+  };
+
+  const handleLock = () => {
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    setIsUnlocked(false);
+    setUsers([]);
+    setExpandedUserIds(new Set());
+    setPasswordInput('');
+    setAccessErrorMessage(null);
+  };
 
   const toggleExpanded = (userId: string) => {
     setExpandedUserIds((current) => {
@@ -156,6 +203,41 @@ const ChatSummaryPage = () => {
       return sortOrder === 'asc' ? result : -result;
     });
 
+  if (!isUnlocked) {
+    return (
+      <main className="chat-summary-page chat-summary-access-page">
+        <section className="chat-summary-access-shell">
+          <form className="chat-summary-access-card" onSubmit={handleUnlock}>
+            <h1>Admin Access</h1>
+            <p>Enter the password to view chat summary.</p>
+
+            <input
+              type="password"
+              value={passwordInput}
+              onChange={(e) => {
+                setPasswordInput(e.target.value);
+                setAccessErrorMessage(null);
+              }}
+              placeholder="Password"
+              className="chat-summary-access-input"
+              autoFocus
+            />
+
+            {accessErrorMessage && (
+              <p className="chat-summary-access-error">
+                {accessErrorMessage}
+              </p>
+            )}
+
+            <button type="submit" className="chat-summary-access-button">
+              Unlock
+            </button>
+          </form>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <main className="chat-summary-page">
       <section className="chat-summary-shell">
@@ -164,6 +246,14 @@ const ChatSummaryPage = () => {
             <h1>Chat Summary</h1>
             <p>Review chat activity and moderation results by user.</p>
           </div>
+
+          <button
+            type="button"
+            className="chat-summary-lock-button"
+            onClick={handleLock}
+          >
+            Lock
+          </button>
         </section>
 
         <section className="chat-summary-content">
@@ -264,7 +354,10 @@ const ChatSummaryPage = () => {
                     const isExpanded = expandedUserIds.has(user.userId);
 
                     return (
-                      <article key={user.userId} className="chat-summary-user-card">
+                      <article
+                        key={user.userId}
+                        className="chat-summary-user-card"
+                      >
                         <button
                           type="button"
                           className="chat-summary-user-row"
@@ -331,9 +424,13 @@ const ChatSummaryPage = () => {
                                   <p>{message.content}</p>
 
                                   <div className="chat-summary-message-meta">
-                                    <span>{formatDateTime(message.createdAt)}</span>
+                                    <span>
+                                      {formatDateTime(message.createdAt)}
+                                    </span>
                                     <span>Classroom: {message.classroomId}</span>
-                                    <span>Flagged: {String(message.flagged)}</span>
+                                    <span>
+                                      Flagged: {String(message.flagged)}
+                                    </span>
                                   </div>
                                 </div>
                               </div>
