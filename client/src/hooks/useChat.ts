@@ -8,6 +8,7 @@ export const useChat = (socket: Socket | null) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   const [pendingMessage, setPendingMessage] = useState<null | {
+    messageId: string;
     content: string;
   }>(null);
 
@@ -33,19 +34,35 @@ export const useChat = (socket: Socket | null) => {
       setIsBlocked(false);
     };
 
-    const handleWarn = (data: any) => {
+    const handleWarn = (data: {
+      payload: {
+        messageId: string;
+        content: string;
+      };
+    }) => {
       logger.warn('useChat', 'Message requires confirmation');
 
-      setPendingMessage(data.payload);
+      setPendingMessage({
+        messageId: data.payload.messageId,
+        content: data.payload.content,
+      });
 
       setIsBlocked(false);
       setIsSending(false);
     };
 
-    const handleBlock = (data: any) => {
+    const handleBlock = (data: {
+      payload: {
+        messageId?: string;
+        content: string;
+      };
+    }) => {
       logger.warn('useChat', 'Message blocked by moderation');
 
-      setPendingMessage(data.payload);
+      setPendingMessage({
+        messageId: data.payload.messageId ?? '',
+        content: data.payload.content,
+      });
 
       setIsBlocked(true);
       setIsSending(false);
@@ -90,7 +107,9 @@ export const useChat = (socket: Socket | null) => {
 
     setIsSending(true);
 
-    socket.emit('chat:force-send', pendingMessage);
+    socket.emit('chat:force-send', {
+      messageId: pendingMessage.messageId,
+    });
 
     setPendingMessage(null);
     setIsBlocked(false);

@@ -49,7 +49,6 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
 
       const now = new Date();
 
-      // save to DB and get messageId
       const saved = await saveMessage({
         classroomId: classroomId!,
         userId: user._id.toString(),
@@ -78,6 +77,7 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
 
         socket.emit('chat:block', {
           payload: {
+            messageId: saved._id.toString(),
             content: safeContent,
           },
         });
@@ -89,6 +89,7 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
       if (moderation.action === 'warn') {
         socket.emit('chat:warn', {
           payload: {
+            messageId: saved._id.toString(),
             content: safeContent,
           },
         });
@@ -118,44 +119,57 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
   });
 
   // force-send (user overrides warning)
-  socket.on('chat:force-send', async (payload) => {
-    const { messageId, content, moderation } = payload;
+socket.on('chat:force-send', async (payload) => {
+  const { messageId } = payload;
 
-    const user = socket.data.user;
-    const classroomId = findCurrentClassroom(socket);
+  const user = socket.data.user;
+  const classroomId = findCurrentClassroom(socket);
 
-    if (!user || !classroomId) return;
+  if (!user || !classroomId) return;
 
-    try {
-      // update DB: mark as forced
-      await updateMessage(messageId, {
-        'moderation.forced': true,
+  try {
+const savedMessage = await updateMessage(messageId, {
+  'moderation.forced': true,
+});
+
+    if (!savedMessage) {
+      socket.emit('chat:error', {
+        message: 'Message not found',
       });
-
-      const now = new Date();
-
-      const message: ChatMessage = {
-        userId: user._id.toString(),
-        avatar: user.avatar,
-        name: user.name,
-        content,
-        createdAt: now.toISOString(),
-        moderation: {
-          ...moderation,
-          forced: true,
-        },
-      };
-
-      // broadcast message
-      namespace.to(classroomBroadcastName(classroomId)).emit('chat:message', message);
-
-      // log override behavior
-      logger.warn('chatSocket -> force-send', `User ${user._id} ignored warning and sent message`);
-    } catch (error) {
-      logger.error(
-        'chatSocket -> force-send',
-        `Failed to force send message: ${error instanceof Error ? error.message : String(error)}`
-      );
+      return;
     }
-  });
+
+    const message: ChatMessage = {
+      userId: savedMessage.userId.toString(),
+      avatar: savedMessage.avatar || '',
+      name: savedMessage.name, 
+      content: savedMessage.content,
+      createdAt: savedMessage.createdAt.toISOString(),
+      moderation: {
+        ...savedMessage.moderation,
+        forced: true,
+      },
+    };
+
+    namespace
+      .to(classroomBroadcastName(classroomId))
+      .emit('chat:message', message);
+
+    logger.warn(
+      'chatSocket -> force-send',
+      `User ${user._id} ignored warning and sent message ${messageId}`
+    );
+  } catch (error) {
+    logger.error(
+      'chatSocket -> force-send',
+      `Failed to force send message: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+
+    socket.emit('chat:error', {
+      message: 'Failed to force send message',
+    });
+  }
+});
 };
