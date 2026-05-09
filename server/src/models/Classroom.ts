@@ -17,8 +17,8 @@ const ClassroomSchema: Schema = new Schema(
     floor: { type: Number, required: true },
     roomType: {
       type: String,
-      enum: ['lecture_hall', 'tutorial', 'lab', 'seminar', 'studio', 'study_space', 'other'],
-      default: 'other',
+      enum: ['classroom', 'study_space'],
+      default: 'classroom',
     },
     capacity: { type: Number, required: true, min: 1 },
     isAvailable: { type: Boolean, default: true },

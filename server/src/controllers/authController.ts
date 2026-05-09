@@ -285,7 +285,12 @@ export const authenticateWithGoogle = async (
       linkGoogleProvider(user, googleProfile.googleId);
       user.email = normalizeEmail(googleProfile.email);
       user.name = user.name || googleProfile.name;
-      user.avatar = googleProfile.avatar ?? user.avatar;
+      // Lazy-init only: top-level `avatar` is the immutable origin layer per
+      // docs/user-schema-convention.md — once a user has edited their avatar
+      // via /profile (which writes to req.user.avatar in updateCurrentUser),
+      // a subsequent Google re-login must NOT overwrite it back to the
+      // Google profile picture. Only fill in if missing.
+      user.avatar = user.avatar || googleProfile.avatar;
       user.lastLoginAt = new Date();
       await user.save();
     }

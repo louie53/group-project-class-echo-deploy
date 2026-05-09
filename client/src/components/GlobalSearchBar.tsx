@@ -1,24 +1,21 @@
 import { Loader2, MapPin, PlusCircle } from 'lucide-react';
 import { useEffect, useState, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
+import { MAP_OVERLAYS } from '../constants/mapOverlays';
+import { useCurrentRoom } from '../hooks/useCurrentRoom';
 import {
   searchClassroomsGlobal,
   fetchBuildings,
   createClassroom,
 } from '../services/buildingService';
 import { Search, X } from './icons/PixelIcons';
-import type { BuildingApi, ClassroomApi } from '../types';
+import type { Building, BuildingApi, ClassroomApi } from '../types';
 
 interface GlobalSearchBarProps {
   onSelectResult: (classroom: ClassroomApi) => void;
 }
-
-/**
- * Extracts the short prefix from a building name.
- * e.g. "315 Kate Edger Library" → "315", "OGGB Business School" → "OGGB"
- */
-const extractBuildingPrefix = (buildingName: string): string =>
-  buildingName.split(' ')[0].toUpperCase();
 
 /**
  * Valid room-number pattern:
@@ -33,7 +30,7 @@ const ROOM_NUMBER_REGEX = /^[A-Z]{0,2}\d{1,4}(-\d{1,4})?$/i;
 /**
  * Checks whether the search query looks like a valid room identifier for one
  * of the known buildings.  A valid query has the form "{prefix}-{roomPart}"
- * where {prefix} matches the first word of a building name and {roomPart}
+ * where {prefix} matches a building's `buildingNumber` and {roomPart}
  * passes the room-number format check.
  *
  * Returns the matched building + the room-number portion, or null when the
@@ -53,7 +50,7 @@ const parseQueryAsNewRoom = (
   // Reject non-sensical room numbers like "skajdflksad"
   if (!ROOM_NUMBER_REGEX.test(roomPart)) return null;
 
-  const matched = buildings.find((b) => extractBuildingPrefix(b.name) === prefix);
+  const matched = buildings.find((b) => b.buildingNumber.toUpperCase() === prefix);
   return matched ? { building: matched, roomPart } : null;
 };
 
@@ -66,6 +63,8 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
   const [isCreating, setIsCreating] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const { enterRoom } = useCurrentRoom();
 
   // Fetch buildings once on mount for prefix validation
   useEffect(() => {
@@ -141,16 +140,31 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
         const newClassroom = await createClassroom(building._id, roomPart);
         // Attach building info (the API already populates it, but ensure it's set)
         const enriched: ClassroomApi = { ...newClassroom, building };
-        onSelectResult(enriched);
+
+        // Direct-entry: take the user straight into the new room. The
+        // alternative (zoom-to-building + open the BuildingBubble for room
+        // selection) lives in CampusMap.handleSelectSearchResult and is
+        // still used for picking an existing room from search results — to
+        // revert this create flow back to that UX, replace the
+        // enterRoom/navigate pair below with `onSelectResult(enriched);`
+        const overlay = MAP_OVERLAYS[building.code];
+        const fullBuilding: Building = overlay
+          ? { ...building, ...overlay }
+          : { ...building, x: 0, y: 0, w: 0, h: 0, color: '#888', icon: '🏫' };
+        enterRoom(enriched._id, enriched, fullBuilding);
+        navigate(`/focus-room/${enriched._id}`);
+
         setQuery('');
         setIsExpanded(false);
       } catch {
-        // Errors are logged by the service; show nothing extra here
+        // Service has already logged the error; surface it to the user
+        // here since the silent failure was misleading.
+        toast.error('Failed to create classroom');
       } finally {
         setIsCreating(false);
       }
     },
-    [onSelectResult]
+    [enterRoom, navigate]
   );
 
   // Derive whether the current query matches a valid building pattern
@@ -275,7 +289,7 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
                 )}
                 {isCreating
                   ? 'Creating room...'
-                  : `Create & join ${parsedNewRoom.building.name.split(' ')[0]}-${parsedNewRoom.roomPart.toUpperCase()}`}
+                  : `Create & join ${parsedNewRoom.building.buildingNumber}-${parsedNewRoom.roomPart.toUpperCase()}`}
               </button>
               <p className="text-[11px] text-[var(--ink-light)] text-center mt-2 opacity-70">
                 in {parsedNewRoom.building.name}
@@ -294,14 +308,14 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
                     {buildings.map((b) => (
                       <button
                         key={b._id}
-                        onClick={() => setQuery(`${extractBuildingPrefix(b.name)}-`)}
+                        onClick={() => setQuery(`${b.buildingNumber}-`)}
                         className="text-[11px] font-mono px-2 py-1 rounded
                                    bg-[var(--bg-panel)] border border-[var(--border)]
                                    text-[var(--ink)] hover:border-[var(--gold-mid)]
                                    hover:text-[var(--gold-mid)] transition-colors cursor-pointer"
                         title={b.name}
                       >
-                        {extractBuildingPrefix(b.name)}-
+                        {b.buildingNumber}-
                       </button>
                     ))}
                   </div>

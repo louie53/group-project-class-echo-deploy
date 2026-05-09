@@ -10,6 +10,7 @@ export interface MapOverlay {
 export interface BuildingApi {
   _id: string;
   code: string;
+  buildingNumber: string;
   name: string;
   isActive: boolean;
 }

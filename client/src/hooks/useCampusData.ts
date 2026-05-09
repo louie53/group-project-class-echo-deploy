@@ -35,13 +35,25 @@ export const useCampusData = () => {
   const activeClassrooms = activeId ? (classroomsCache[activeId] ?? []) : [];
 
   // ── Lazy-load classrooms for a building (cached by _id) ──
+  // Sorted by roomNumber in natural order (numeric chunks compared as
+  // numbers, letter chunks alphabetically) — handles mixed values like
+  // '101', '999', '1001', 'B28', 'L1-01' the way a human would expect.
+  // The backend's `.sort({ floor, roomNumber })` is plain string sort
+  // and gives non-intuitive ordering (e.g. '1001' before '999'); we
+  // override it client-side here.
   const loadClassrooms = useCallback(
     async (building: Building) => {
       if (classroomsCache[building._id]) return;
       setClassroomsLoading(true);
       try {
         const data = await fetchClassrooms(building._id);
-        setClassroomsCache((prev) => ({ ...prev, [building._id]: data }));
+        const sorted = [...data].sort((a, b) =>
+          a.roomNumber.localeCompare(b.roomNumber, undefined, {
+            numeric: true,
+            sensitivity: 'base',
+          })
+        );
+        setClassroomsCache((prev) => ({ ...prev, [building._id]: sorted }));
       } catch (err) {
         console.error('Failed to load classrooms:', err);
       } finally {

@@ -151,7 +151,7 @@ export const ROOM_SCENES: Record<SceneId, RoomScene> = {
     bg: studySpaceBg,
     seats: STUDY_SPACE_SEATS,
     characterOffsetY: -1,
-    bubbleScale: 1.4,
+    bubbleScale: 1.1,
   },
 };
 
