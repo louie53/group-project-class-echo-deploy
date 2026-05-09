@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 
 import type { Server as SocketIOServer } from 'socket.io';
 
+import { randomClassroomAvatar, randomProfileAvatar } from '../constants/avatars';
 import User, { IUser } from '../models/User';
 import { issueEmailOtp, verifyEmailOtpCode } from '../services/emailAuthService';
 import { verifyGoogleIdToken } from '../services/googleAuthService';
@@ -92,6 +93,13 @@ const buildUserFromEmail = (email: string): Partial<IUser> => {
     email: normalizeEmail(email),
     name: displayName,
     role: 'student',
+    // Top-level `avatar` (header / chat) and `roomAvatarUrl` (in-room
+    // sprite) are the immutable origin layer per the schema convention —
+    // randomised once at signup so brand-new users don't all land on the
+    // same default. Profile sub-doc stays empty so the user-edited
+    // override layer kicks in only when they actually customise.
+    avatar: randomProfileAvatar(),
+    roomAvatarUrl: randomClassroomAvatar(),
     profile: {
       displayName,
       privacy: {
@@ -258,7 +266,14 @@ export const authenticateWithGoogle = async (
       user = await User.create({
         name: googleProfile.name,
         email: normalizeEmail(googleProfile.email),
-        avatar: googleProfile.avatar,
+        // Brand-new Google signups get randomised avatars too so the room
+        // doesn't fill up with identical "no-avatar" Google placeholders.
+        // The Google profile picture is intentionally NOT used here — it
+        // often points to a generic letter glyph and pins everyone to
+        // the same look. Re-login on existing users is unaffected (see
+        // the else branch).
+        avatar: randomProfileAvatar(),
+        roomAvatarUrl: randomClassroomAvatar(),
         role: 'student',
         profile: {
           displayName: googleProfile.name,
