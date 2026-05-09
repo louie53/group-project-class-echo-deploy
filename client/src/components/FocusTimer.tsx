@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { toast } from 'sonner';
 import type { FocusRoomMemberStatus } from '../types/focusRoomSocket';
 import {
   closeFocusHistory,
@@ -162,6 +161,12 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
   const [objectives, setObjectives] = useState<NoteItem[]>(EMPTY_OBJECTIVES);
   const [mindNotes, setMindNotes] = useState<NoteItem[]>(EMPTY_MIND_NOTES);
 
+  // ── Timer-zero modal ─────────────────────────────────────────
+  // Persistent (no auto-dismiss) so the user doesn't miss the cue if they
+  // were away from the screen. `null` = hidden; otherwise the value records
+  // which mode just ended so we can pick the right copy.
+  const [timeUpMode, setTimeUpMode] = useState<'focus' | 'break' | null>(null);
+
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const onStartRef = useRef(onStart);
   useEffect(() => {
@@ -229,17 +234,13 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
         clearInterval(intervalRef.current!);
         setIsRunning(false);
         // Timer ran to zero — close as 'completed' and surface a chime
-        // + toast so the user knows. UI then unlocks (mode toggle, edit,
-        // Start) so they can start a new session if they want. See
+        // + a centered persistent modal (instead of a fading toast) so
+        // the user can't miss it. UI unlocks underneath the modal so a
+        // new session can be started as soon as it's dismissed. See
         // docs/focus-history.md for the countdown-zero behavior.
         finalizeRecord('completed');
         playChime();
-        const isFocus = modeRef.current === 'focus';
-        toast.success(isFocus ? 'Focus session done!' : 'Break time over!', {
-          description: isFocus
-            ? 'Take a break, or start another focus session.'
-            : 'Ready for another focus session?',
-        });
+        setTimeUpMode(modeRef.current);
       }
     }, 1000);
     return () => {
@@ -358,6 +359,17 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
     if (related === minsInputRef.current || related === secsInputRef.current) return;
     commitEdit();
   };
+
+  // ESC closes the time-up modal too — mouse users get "click anywhere",
+  // keyboard users get an equivalent affordance.
+  useEffect(() => {
+    if (!timeUpMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTimeUpMode(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [timeUpMode]);
 
   // ── Render ───────────────────────────────────────────────────
   return (
@@ -554,6 +566,37 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
           }}
         />
       </div>
+
+      {/* Persistent timer-zero modal. Portalled so it always sits above
+          the FocusRoom layout regardless of the sidebar's stacking
+          context. Click-anywhere-to-dismiss because the overlay catches
+          all clicks (including ones that bubble up from the inner card). */}
+      {timeUpMode &&
+        createPortal(
+          <div
+            className="sdv-timeup-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sdv-timeup-title"
+            onClick={() => setTimeUpMode(null)}
+          >
+            <div className="sdv-timeup-card">
+              <div className="sdv-timeup-icon" aria-hidden="true">
+                ⏰
+              </div>
+              <h2 id="sdv-timeup-title" className="sdv-timeup-title">
+                {timeUpMode === 'focus' ? 'Focus session done!' : 'Break time over!'}
+              </h2>
+              <p className="sdv-timeup-body">
+                {timeUpMode === 'focus'
+                  ? 'Take a break, or start another focus session.'
+                  : 'Ready for another focus session?'}
+              </p>
+              <p className="sdv-timeup-dismiss">Click anywhere to dismiss</p>
+            </div>
+          </div>,
+          document.body
+        )}
     </aside>
   );
 };

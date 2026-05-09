@@ -19,7 +19,7 @@ import Building from '../models/Building';
 import Classroom from '../models/Classroom';
 import { logger } from '../utils/logger';
 
-import { buildRandomMockupPersona } from './mockupPersonas';
+import { buildRandomMockupPersona, CHARACTER_IDS } from './mockupPersonas';
 import { addMockMember, type Member, removeAllMockMembers, setClassroomScene } from './roomState';
 import { getSeatIds, sceneFromRoomType } from './seats';
 
@@ -103,8 +103,8 @@ const fetchClassroomGraph = async (): Promise<Map<string, ClassroomLite[]>> => {
   return byBuilding;
 };
 
-const seatMock = (classroom: ClassroomLite, seatId: string): void => {
-  const persona = buildRandomMockupPersona();
+const seatMock = (classroom: ClassroomLite, seatId: string, roomAvatarUrl: string): void => {
+  const persona = buildRandomMockupPersona({ roomAvatarUrl });
   const userId = synthId('mockup');
   const socketId = synthId('mockup-sock');
 
@@ -138,9 +138,25 @@ const populateClassroom = (classroom: ClassroomLite, count: number): number => {
   setClassroomScene(classroom._id, scene);
 
   const allSeats = getSeatIds(scene);
-  const picks = shuffle(allSeats).slice(0, Math.min(count, allSeats.length));
-  for (const seatId of picks) seatMock(classroom, seatId);
-  return picks.length;
+  const seatPicks = shuffle(allSeats).slice(0, Math.min(count, allSeats.length));
+
+  // Per-room sprite pool: shuffle the full sprite list and assign one
+  // per occupant in order. Guarantees no two mocks in the same room
+  // share a sprite as long as count ≤ CHARACTER_IDS.length. If a room
+  // ever needs more mocks than there are sprites, we re-shuffle and
+  // continue — duplicates are spaced out instead of clustered.
+  const spritePool: string[] = [];
+  const spriteFor = (idx: number): string => {
+    while (idx >= spritePool.length) {
+      spritePool.push(...shuffle([...CHARACTER_IDS]));
+    }
+    return spritePool[idx];
+  };
+
+  for (let i = 0; i < seatPicks.length; i++) {
+    seatMock(classroom, seatPicks[i], spriteFor(i));
+  }
+  return seatPicks.length;
 };
 
 const runFactory = async (): Promise<{ mockCount: number; classrooms: number }> => {

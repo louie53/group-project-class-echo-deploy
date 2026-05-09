@@ -144,7 +144,7 @@ const THOUGHTS: ReadonlyArray<string> = [
 // Must match client/src/constants/characterSprites.ts CHARACTER_SPRITES ids.
 // Duplicated here rather than imported so the server has no compile-time
 // dependency on client code. If the client adds a 12th sprite, append here.
-const CHARACTER_IDS: ReadonlyArray<string> = [
+export const CHARACTER_IDS: ReadonlyArray<string> = [
   'character_1',
   'character_2',
   'character_3',
@@ -190,12 +190,18 @@ export interface MockupPersona {
  * name+countryCode which are kept together to avoid uncanny mismatches.
  * Callers should invoke once per mock occupant; thoughts/goals are not
  * deduplicated across mocks.
+ *
+ * The optional `roomAvatarUrl` override lets the factory enforce
+ * per-room sprite uniqueness by feeding pre-shuffled sprite ids. Without
+ * it the sprite is sampled freely from the whole pool.
  */
-export const buildRandomMockupPersona = (): MockupPersona => {
+export const buildRandomMockupPersona = (overrides?: {
+  roomAvatarUrl?: string;
+}): MockupPersona => {
   const nameTuple = pickOne(NAME_FLAG_TUPLES);
   const major = pickOne(MAJORS);
   const goal = pickOne(GOALS);
-  const sprite = pickOne(CHARACTER_IDS);
+  const sprite = overrides?.roomAvatarUrl ?? pickOne(CHARACTER_IDS);
   // 1–3 thoughts per mock, distinct.
   const thoughtCount = 1 + Math.floor(Math.random() * 3);
   const thoughts = pickN(THOUGHTS, thoughtCount);
