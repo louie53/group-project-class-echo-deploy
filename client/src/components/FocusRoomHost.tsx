@@ -9,7 +9,7 @@ import RealtimeChat from './RealtimeChat';
 import { HEADER_HEIGHT_COMPACT } from './Header';
 import { DEFAULT_CHARACTER_ID, findCharacterSprite } from '../constants/characterSprites';
 import {
-  MOCKUP_NPC_ROOM_NAME,
+  MOCKUP_NPC_ROOM_NAMES,
   buildMockupClassroomNpcs,
 } from '../constants/mockupClassroomNpcs';
 import { sceneIdFromRoomType } from '../constants/roomScenes';
@@ -304,9 +304,9 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
   // a page refresh. Final dedupe in `seatedWithMocks` ensures a real user
   // wins if their seat collides with a mock.
   const mockNpcs = useMemo(() => {
-    if (classroom?.name !== MOCKUP_NPC_ROOM_NAME) return [];
-    return buildMockupClassroomNpcs(new Set());
-  }, [classroom?.name]);
+    if (!classroom?.name || !MOCKUP_NPC_ROOM_NAMES.includes(classroom.name)) return [];
+    return buildMockupClassroomNpcs(sceneIdFromRoomType(classroom.roomType), new Set());
+  }, [classroom?.name, classroom?.roomType]);
 
   const seatedWithMocks = useMemo(() => {
     if (mockNpcs.length === 0) return seatedCharacters;

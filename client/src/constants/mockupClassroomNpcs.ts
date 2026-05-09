@@ -1,17 +1,17 @@
-// Demo-only fake NPCs for a single hardcoded classroom. Per the project's
+// Demo-only fake NPCs for a hardcoded set of rooms. Per the project's
 // `mockup` convention (see docs/mockup-convention.md), this whole file is a
 // temporary demo aid — delete the import in FocusRoomHost.tsx and this file
-// to remove all 8 NPCs cleanly.
+// to remove all NPCs cleanly.
 //
-// Activates only when the user enters the classroom whose
-// `classroom.name === MOCKUP_NPC_ROOM_NAME`. In every other room, no NPC
-// is rendered.
+// Activates only when the user enters a room whose `classroom.name` is in
+// MOCKUP_NPC_ROOM_NAMES. The seat pool is taken from the active scene
+// (classroom or study_space) so the same NPC list works in both layouts.
 import type { SeatedCharacter } from '../components/DynamicDisplay';
 import { CHARACTER_SPRITES } from './characterSprites';
-import { ROOM_SCENES } from './roomScenes';
+import { ROOM_SCENES, type SceneId } from './roomScenes';
 
-/** Match key against `classroom.name` (e.g. building "105" + room "102"). */
-export const MOCKUP_NPC_ROOM_NAME = '105-102';
+/** Match keys against `classroom.name` (e.g. building "105" + room "102"). */
+export const MOCKUP_NPC_ROOM_NAMES: string[] = ['105-102', '105-101'];
 
 interface NpcPersona {
   nickname: string;
@@ -94,9 +94,9 @@ const NPC_PERSONAS: NpcPersona[] = [
 ];
 
 /**
- * Build NPC_PERSONAS.length NPCs at random empty seats in the classroom
- * scene. Caller should memoise (e.g. keyed on classroomId) so picks stay
- * stable through one session and only re-shuffle on a page refresh / room
+ * Build NPC_PERSONAS.length NPCs at random empty seats in the given scene.
+ * Caller should memoise (e.g. keyed on classroomId) so picks stay stable
+ * through one session and only re-shuffle on a page refresh / room
  * re-entry.
  *
  * Excludes seats listed in `occupiedSeatIds` so a mock never lands on top
@@ -104,8 +104,11 @@ const NPC_PERSONAS: NpcPersona[] = [
  * members joining later are handled by the caller via a final dedupe pass
  * (real wins on conflict).
  */
-export const buildMockupClassroomNpcs = (occupiedSeatIds: Set<string>): SeatedCharacter[] => {
-  const allSeats = ROOM_SCENES.classroom.seats;
+export const buildMockupClassroomNpcs = (
+  sceneId: SceneId,
+  occupiedSeatIds: Set<string>
+): SeatedCharacter[] => {
+  const allSeats = ROOM_SCENES[sceneId].seats;
   const free = allSeats.filter((s) => !occupiedSeatIds.has(s.id));
 
   // Fisher–Yates shuffle of the free-seat list, then take the first N.
