@@ -1203,10 +1203,21 @@
 }
 
 .campus-thought-bubble-room {
-  font-size: 0.55rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.5rem;
   color: #9ca3af;
   font-family: 'Press Start 2P', monospace;
   letter-spacing: 0.02em;
+}
+
+/* Inherits font-size from .campus-thought-bubble-room so the two halves
+   read as one unit; only the colour shifts to mark it as a count. */
+.campus-thought-bubble-occupancy {
+  flex-shrink: 0;
+  color: #6b7280;
 }
 
 .campus-thought-bubble-thought {

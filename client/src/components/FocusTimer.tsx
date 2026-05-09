@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import type { FocusRoomMemberStatus } from '../types/focusRoomSocket';
 import {
@@ -66,6 +67,60 @@ type NoteItem = { text: string; display: boolean };
 const DEFAULT_FOCUS = 25 * 60;
 const DEFAULT_BREAK = 5 * 60;
 const MAX_CHARS = 100;
+
+// Section help copy. Surfaced via the ⓘ icon next to each section title;
+// kept here so the wording is easy to edit without hunting through JSX.
+const OBJECTIVE_HELP =
+  "Your goal for this focus session. Saved to your study history when you hit Start. Toggle 'Share in room' to display it above your character so people nearby can see what you're working on.";
+const RANDOM_THOUGHTS_HELP =
+  "Anything on your mind right now — quick notes, vents, reminders. Saved with your session when you hit Start. Use 'Share in room' on each line to choose which ones show above your character.";
+
+// Small "?" badge next to a section title that reveals a styled tooltip
+// on hover or keyboard focus. The tooltip is portalled to document.body
+// because the FocusTimer's own scroll container would otherwise clip it
+// when it extends past the sidebar's right edge. CSS lives in
+// stardew.css (.sdv-help / .sdv-help-tooltip).
+const HelpHint = ({ text }: { text: string }) => {
+  const iconRef = useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+
+  const showTooltip = () => {
+    const rect = iconRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    // 6px below the icon, left edge aligned with icon's right edge so the
+    // tooltip extends rightward into the room view area instead of
+    // overflowing past the left edge of the viewport.
+    setPos({ top: rect.bottom + 6, left: rect.right + 4 });
+  };
+  const hideTooltip = () => setPos(null);
+
+  return (
+    <span
+      ref={iconRef}
+      className="sdv-help"
+      tabIndex={0}
+      role="note"
+      aria-label="What is this?"
+      onMouseEnter={showTooltip}
+      onMouseLeave={hideTooltip}
+      onFocus={showTooltip}
+      onBlur={hideTooltip}
+    >
+      <span aria-hidden="true">?</span>
+      {pos &&
+        createPortal(
+          <div
+            className="sdv-help-tooltip"
+            role="tooltip"
+            style={{ top: pos.top, left: pos.left }}
+          >
+            {text}
+          </div>,
+          document.body
+        )}
+    </span>
+  );
+};
 
 // Default `display: true` — users opt out, not in. The Show toggle only gates
 // what appears above the character; empty text is filtered out by buildStatus
@@ -429,7 +484,10 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
         <div className="sdv-divider" />
 
         {/* ── Objectives ── */}
-        <p className="sdv-section-title">Objective</p>
+        <div className="sdv-section-title-row">
+          <p className="sdv-section-title">Objective</p>
+          <HelpHint text={OBJECTIVE_HELP} />
+        </div>
         {objectives.map((obj, idx) => (
           <div key={idx} className="sdv-objective-row">
             <textarea
@@ -455,7 +513,10 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
         {/* <div className="sdv-divider" /> */}
 
         {/* ── Random Thoughts ── */}
-        <p className="sdv-section-title">Random Thoughts</p>
+        <div className="sdv-section-title-row">
+          <p className="sdv-section-title">Random Thoughts</p>
+          <HelpHint text={RANDOM_THOUGHTS_HELP} />
+        </div>
         {mindNotes.map((note, idx) => (
           <div key={idx} className="sdv-mind-row">
             <span className="sdv-cloud-icon">☁️</span>

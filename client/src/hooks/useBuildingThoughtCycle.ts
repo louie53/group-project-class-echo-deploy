@@ -9,8 +9,6 @@ interface UseBuildingThoughtCycleOptions {
   startDelayMs: number;
   /** Per-character interval for the typewriter. Default ≈ 12 char/s. */
   typewriterSpeedMs?: number;
-  /** Empty pause between one bubble fading out and the next appearing. */
-  gapMs?: number;
 }
 
 interface CycleSnapshot {
@@ -21,7 +19,6 @@ interface CycleSnapshot {
 
 const DEFAULTS = {
   typewriterSpeedMs: 80,
-  gapMs: 1200,
 };
 
 // Per-bubble hold time after the typewriter finishes is rolled fresh
@@ -30,6 +27,13 @@ const DEFAULTS = {
 const HOLD_MS_MIN = 5000;
 const HOLD_MS_MAX = 10000;
 const randomHoldMs = () => HOLD_MS_MIN + Math.random() * (HOLD_MS_MAX - HOLD_MS_MIN);
+
+// Empty pause between one bubble fading out and the next appearing.
+// Same random window as hold so each building has its own rhythm both
+// while a bubble is up and while it's between bubbles.
+const GAP_MS_MIN = 5000;
+const GAP_MS_MAX = 10000;
+const randomGapMs = () => GAP_MS_MIN + Math.random() * (GAP_MS_MAX - GAP_MS_MIN);
 
 const fisherYates = <T>(arr: T[]): T[] => {
   const out = [...arr];
@@ -53,7 +57,6 @@ export const useBuildingThoughtCycle = ({
   members,
   startDelayMs,
   typewriterSpeedMs = DEFAULTS.typewriterSpeedMs,
-  gapMs = DEFAULTS.gapMs,
 }: UseBuildingThoughtCycleOptions): CycleSnapshot => {
   const [snapshot, setSnapshot] = useState<CycleSnapshot>({
     currentMember: null,
@@ -69,8 +72,6 @@ export const useBuildingThoughtCycle = ({
   membersRef.current = members;
   const speedRef = useRef(typewriterSpeedMs);
   speedRef.current = typewriterSpeedMs;
-  const gapRef = useRef(gapMs);
-  gapRef.current = gapMs;
 
   useEffect(() => {
     let cancelled = false;
@@ -115,7 +116,7 @@ export const useBuildingThoughtCycle = ({
           await wait(randomHoldMs());
           if (cancelled) return;
           setSnapshot((prev) => ({ ...prev, isVisible: false }));
-          await wait(gapRef.current);
+          await wait(randomGapMs());
         }
       }
     };

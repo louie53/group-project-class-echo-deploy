@@ -63,7 +63,10 @@ export default function BuildingThoughtBubble({
       <div className="campus-thought-bubble-inner">
         <img src={sprite.src} alt="" className="campus-thought-bubble-avatar" draggable={false} />
         <div className="campus-thought-bubble-text">
-          <div className="campus-thought-bubble-room">{currentMember.classroomName}</div>
+          <div className="campus-thought-bubble-room">
+            <span>{currentMember.classroomName}</span>
+            <span className="campus-thought-bubble-occupancy">{members.length} in Bldg</span>
+          </div>
           {showNameLine && (
             <div className="campus-thought-bubble-name-row">
               {flag && <span className="campus-thought-bubble-flag">{flag}</span>}

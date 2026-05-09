@@ -44,6 +44,11 @@ const HEADER_HEIGHT = HEADER_HEIGHT_COMPACT;
 
 const clamp = (value: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, value));
 
+// Defaults shown when a member hasn't entered a goal or any thoughts yet.
+// Multiple entries so the in-room bubble cycle has something to rotate
+// through instead of repeating the same line forever.
+const DEFAULT_THOUGHTS = ['Studying...', 'Rushing the assignment'];
+
 const buildThoughts = (status: FocusRoomMemberStatus | undefined | null): string[] => {
   const goal = status?.goal ?? '';
   // Server may send thoughts as null if the member hasn't started a session yet.
@@ -51,7 +56,7 @@ const buildThoughts = (status: FocusRoomMemberStatus | undefined | null): string
   const collected = [goal, ...thoughts]
     .map((s) => (typeof s === 'string' ? s.trim() : ''))
     .filter(Boolean);
-  return collected.length > 0 ? collected : ['Studying...'];
+  return collected.length > 0 ? collected : DEFAULT_THOUGHTS;
 };
 
 // Pairs a room member (which now carries only seat + status) with the
