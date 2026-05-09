@@ -3,8 +3,9 @@ import { MAX_SCALE, MIN_SCALE } from '../constants/mapConfig';
 import { useCampusData } from '../hooks/useCampusData';
 import { useMapZoom } from '../hooks/useMapZoom';
 import BuildingBubble from './BuildingBubble';
+import CampusOverview from './CampusOverview';
 import GlobalSearchBar from './GlobalSearchBar';
-import type { ClassroomApi } from '../types';
+import type { Building, ClassroomApi } from '../types';
 
 export default function CampusMap() {
   const {
@@ -35,6 +36,11 @@ export default function CampusMap() {
     focusOnBuilding,
     bubbleState,
   } = useMapZoom(activeBuilding);
+
+  const handleOverviewCardClick = (building: Building) => {
+    show(building);
+    focusOnBuilding(building);
+  };
 
   const handleSelectSearchResult = (classroom: ClassroomApi) => {
     if (!classroom.building) return;
@@ -120,6 +126,16 @@ export default function CampusMap() {
               <span className="campus-pin-icon">{bldg.icon}</span>
             </div>
           ))}
+
+          {/* Idle Overview cards (rendered inside the scaled layer so they
+              live in map-percent coordinates next to their buildings).
+              Hidden whenever a BuildingBubble selector is active — that's
+              the only signal that means "user wants to pick a classroom". */}
+          <CampusOverview
+            buildings={buildings}
+            hidden={activeBuilding !== null}
+            onCardClick={handleOverviewCardClick}
+          />
         </div>
 
         {/* ── Hover bubble card ── */}

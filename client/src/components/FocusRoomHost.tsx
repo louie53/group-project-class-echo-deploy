@@ -8,7 +8,6 @@ import DynamicDisplay, { type SeatedCharacter } from './DynamicDisplay';
 import RealtimeChat from './RealtimeChat';
 import { HEADER_HEIGHT_COMPACT } from './Header';
 import { DEFAULT_CHARACTER_ID, findCharacterSprite } from '../constants/characterSprites';
-import { MOCKUP_NPC_ROOM_NAMES, buildMockupClassroomNpcs } from '../constants/mockupClassroomNpcs';
 import { sceneIdFromRoomType } from '../constants/roomScenes';
 import { useFocusRoomSocket } from '../hooks/useFocusRoomSocket';
 import type {
@@ -297,22 +296,6 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
     [members, profilesMap]
   );
 
-  // Mockup NPCs for the demo classroom only. Picked once per room entry
-  // (so they don't jump around as real members join), and re-shuffled on
-  // a page refresh. Final dedupe in `seatedWithMocks` ensures a real user
-  // wins if their seat collides with a mock.
-  const mockNpcs = useMemo(() => {
-    if (!classroom?.name || !MOCKUP_NPC_ROOM_NAMES.includes(classroom.name)) return [];
-    return buildMockupClassroomNpcs(sceneIdFromRoomType(classroom.roomType), new Set());
-  }, [classroom]);
-
-  const seatedWithMocks = useMemo(() => {
-    if (mockNpcs.length === 0) return seatedCharacters;
-    const realSeatIds = new Set(seatedCharacters.map((c) => c.seatId));
-    const filteredMocks = mockNpcs.filter((m) => !realSeatIds.has(m.seatId));
-    return [...seatedCharacters, ...filteredMocks];
-  }, [seatedCharacters, mockNpcs]);
-
   const handleSeatClick = useCallback(
     (seatId: string) => {
       changeSeat(seatId);
@@ -496,7 +479,7 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
 
         <div className="flex-1 min-w-0 relative">
           <DynamicDisplay
-            seatedCharacters={seatedWithMocks}
+            seatedCharacters={seatedCharacters}
             onSeatClick={handleSeatClick}
             pendingSeatId={pendingSeatId}
             sceneId={sceneIdFromRoomType(classroom?.roomType)}

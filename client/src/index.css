@@ -1109,3 +1109,114 @@
     margin-top: 0.8rem;
   }
 }
+
+/* ── Campus idle Overview card ────────────────────────────────────────────
+   Passive card pinned below each building that currently has live presence.
+   Lives inside .campus-map-inner so it pans/zooms with the map.
+   Width is in px on purpose — cards keep human-readable size at scale 1
+   and scale with the map at higher zooms (which is fine, since zooming
+   counts as activity and overview hides anyway). */
+.campus-overview-card {
+  position: absolute;
+  width: 240px;
+  transform: translateX(-50%);
+  z-index: 40;
+  pointer-events: auto;
+  cursor: pointer;
+  background: var(--bg);
+  border: 3px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--shadow);
+  overflow: hidden;
+  opacity: 0.96;
+  animation: overview-card-in 0.25s ease-out both;
+}
+
+@keyframes overview-card-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-4px);
+  }
+  to {
+    opacity: 0.96;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+.campus-overview-card:hover {
+  opacity: 1;
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+.campus-overview-header {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.55rem;
+  background: var(--bubble-color, #6366f1);
+  border-bottom: 2px solid var(--border);
+  color: #fff;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.55rem;
+}
+
+.campus-overview-icon {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.campus-overview-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.campus-overview-slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  padding: 0.5rem 0.5rem 0.55rem;
+}
+
+.campus-overview-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.campus-overview-avatar {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: rgba(180, 120, 40, 0.08);
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.campus-overview-text {
+  width: 100%;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.6rem;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.campus-overview-text--fallback {
+  color: rgba(0, 0, 0, 0.45);
+  font-style: italic;
+}
+
+.campus-overview-text--goal {
+  color: rgba(0, 0, 0, 0.7);
+}
