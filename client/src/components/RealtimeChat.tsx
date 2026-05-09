@@ -3,7 +3,7 @@ import { MessageCircle, Send } from './icons/PixelIcons';
 import type { ChatMessage } from '../types/chatMessage';
 
 interface RealtimeChatProps {
-  classroomId: string;
+  classroomId?: string;
   messages: ChatMessage[];
   onSendMessage: (content: string) => void;
   currentUserId: string;
@@ -37,11 +37,15 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
 }) => {
   const [inputValue, setInputValue] = useState('');
   const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
-  const [visibleMessages, setVisibleMessages] = useState<ChatMessage[]>([]);
+  const [visibleMessages, setVisibleMessages] = useState<ChatMessage[]>(messages);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const staleMessagesRef = useRef<ChatMessage[] | null>(null);
 
   useLayoutEffect(() => {
+    if (!classroomId) return;
+
     staleMessagesRef.current = messages;
     setVisibleMessages([]);
     setInputValue('');
@@ -66,15 +70,19 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
     if (pendingMessage) return;
     if (isSending) return;
 
-    const wasAccepted = messages.some((message) => {
+    const wasAccepted = visibleMessages.some((message) => {
       return message.userId === currentUserId && message.content === submittedMessage;
     });
 
     if (wasAccepted) {
       setInputValue('');
       setSubmittedMessage(null);
+
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+      });
     }
-  }, [messages, submittedMessage, pendingMessage, isSending, currentUserId]);
+  }, [visibleMessages, submittedMessage, pendingMessage, isSending, currentUserId]);
 
   const handleEditPendingMessage = useCallback(() => {
     if (!pendingMessage) return;
@@ -82,6 +90,10 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
     setInputValue(pendingMessage.content);
     setSubmittedMessage(null);
     onCancelPending();
+
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
   }, [pendingMessage, onCancelPending]);
 
   // When the moderation UI is open, pressing Enter triggers Edit.
@@ -115,6 +127,10 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
 
     setSubmittedMessage(trimmed);
     onSendMessage(trimmed);
+
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
   };
 
   return (
@@ -378,6 +394,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
         className="flex gap-2 p-3 border-t-2 border-[var(--border)] bg-[var(--bg-panel)]"
       >
         <input
+          ref={inputRef}
           type="text"
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
