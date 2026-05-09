@@ -16,6 +16,7 @@ import { useCurrentRoom } from './hooks/useCurrentRoom';
 import FocusRoomHost from './components/FocusRoomHost';
 import RefreshGuard from './components/RefreshGuard';
 import RoomRouteBinder from './components/RoomRouteBinder';
+import TabPresenceGuard from './components/TabPresenceGuard';
 import UsersExamplePage from './pages/UsersExamplePage';
 import LoginPage from './pages/LoginPage';
 import DevLoginPage from './pages/DevLoginPage';
@@ -107,6 +108,7 @@ function App() {
                 </Route>
               </Routes>
               <FocusRoomHostMount />
+              <TabPresenceGuard />
             </BrowserRouter>
           </HeaderSlotProvider>
         </CurrentRoomProvider>
