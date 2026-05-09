@@ -14,13 +14,6 @@ interface GlobalSearchBarProps {
 }
 
 /**
- * Extracts the short prefix from a building name.
- * e.g. "315 Kate Edger Library" → "315", "OGGB Business School" → "OGGB"
- */
-const extractBuildingPrefix = (buildingName: string): string =>
-  buildingName.split(' ')[0].toUpperCase();
-
-/**
  * Valid room-number pattern:
  *   - Optional 0-2 letter prefix  (e.g. G, B, L)
  *   - At least 1 digit
@@ -33,7 +26,7 @@ const ROOM_NUMBER_REGEX = /^[A-Z]{0,2}\d{1,4}(-\d{1,4})?$/i;
 /**
  * Checks whether the search query looks like a valid room identifier for one
  * of the known buildings.  A valid query has the form "{prefix}-{roomPart}"
- * where {prefix} matches the first word of a building name and {roomPart}
+ * where {prefix} matches a building's `buildingNumber` and {roomPart}
  * passes the room-number format check.
  *
  * Returns the matched building + the room-number portion, or null when the
@@ -53,7 +46,7 @@ const parseQueryAsNewRoom = (
   // Reject non-sensical room numbers like "skajdflksad"
   if (!ROOM_NUMBER_REGEX.test(roomPart)) return null;
 
-  const matched = buildings.find((b) => extractBuildingPrefix(b.name) === prefix);
+  const matched = buildings.find((b) => b.buildingNumber.toUpperCase() === prefix);
   return matched ? { building: matched, roomPart } : null;
 };
 
@@ -275,7 +268,7 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
                 )}
                 {isCreating
                   ? 'Creating room...'
-                  : `Create & join ${parsedNewRoom.building.name.split(' ')[0]}-${parsedNewRoom.roomPart.toUpperCase()}`}
+                  : `Create & join ${parsedNewRoom.building.buildingNumber}-${parsedNewRoom.roomPart.toUpperCase()}`}
               </button>
               <p className="text-[11px] text-[var(--ink-light)] text-center mt-2 opacity-70">
                 in {parsedNewRoom.building.name}
@@ -294,14 +287,14 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
                     {buildings.map((b) => (
                       <button
                         key={b._id}
-                        onClick={() => setQuery(`${extractBuildingPrefix(b.name)}-`)}
+                        onClick={() => setQuery(`${b.buildingNumber}-`)}
                         className="text-[11px] font-mono px-2 py-1 rounded
                                    bg-[var(--bg-panel)] border border-[var(--border)]
                                    text-[var(--ink)] hover:border-[var(--gold-mid)]
                                    hover:text-[var(--gold-mid)] transition-colors cursor-pointer"
                         title={b.name}
                       >
-                        {extractBuildingPrefix(b.name)}-
+                        {b.buildingNumber}-
                       </button>
                     ))}
                   </div>

@@ -1,13 +1,9 @@
 import { Types } from 'mongoose';
 
-export type RoomType =
-  | 'lecture_hall'
-  | 'tutorial'
-  | 'lab'
-  | 'seminar'
-  | 'studio'
-  | 'study_space'
-  | 'other';
+// Two room types, one per visual scene (see client/constants/roomScenes.ts).
+// Adding a new scene requires adding a new value here AND wiring it in
+// the scene registry on both client and server.
+export type RoomType = 'classroom' | 'study_space';
 
 export interface ClassroomType {
   building: Types.ObjectId;

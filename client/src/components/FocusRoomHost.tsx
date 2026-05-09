@@ -275,7 +275,7 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
 
   const roomName =
     building && classroom
-      ? `${building.name} — ${classroom.roomNumber} ${classroom.name}`
+      ? `${building.name} — ${classroom.name}`
       : `Room ${classroomId}`;
 
   // If the server kicked us (same account joined elsewhere), drop the local

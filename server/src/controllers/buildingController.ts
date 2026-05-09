@@ -132,17 +132,16 @@ export const createClassroom = async (
       );
     }
 
-    // Auto-generate name from building prefix + room number
-    const buildingPrefix = building.name.split(' ')[0];
+    // Auto-generate name from building number + room number
     const trimmedRoom = roomNumber.trim().toUpperCase();
-    const autoName = `${buildingPrefix}-${trimmedRoom}`;
+    const autoName = `${building.buildingNumber}-${trimmedRoom}`;
 
     const classroom = await Classroom.create({
       building: new mongoose.Types.ObjectId(id as string),
       roomNumber: trimmedRoom,
       name: autoName,
       floor: floor ?? 1,
-      roomType: roomType || 'other',
+      roomType: roomType || 'classroom',
       capacity: capacity ?? 30,
       isAvailable: true,
     });
