@@ -304,7 +304,7 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
   const mockNpcs = useMemo(() => {
     if (!classroom?.name || !MOCKUP_NPC_ROOM_NAMES.includes(classroom.name)) return [];
     return buildMockupClassroomNpcs(sceneIdFromRoomType(classroom.roomType), new Set());
-  }, [classroom?.name, classroom?.roomType]);
+  }, [classroom]);
 
   const seatedWithMocks = useMemo(() => {
     if (mockNpcs.length === 0) return seatedCharacters;
