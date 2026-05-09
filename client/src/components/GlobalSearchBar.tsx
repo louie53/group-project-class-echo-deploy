@@ -1,13 +1,17 @@
 import { Loader2, MapPin, PlusCircle } from 'lucide-react';
 import { useEffect, useState, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
+import { MAP_OVERLAYS } from '../constants/mapOverlays';
+import { useCurrentRoom } from '../hooks/useCurrentRoom';
 import {
   searchClassroomsGlobal,
   fetchBuildings,
   createClassroom,
 } from '../services/buildingService';
 import { Search, X } from './icons/PixelIcons';
-import type { BuildingApi, ClassroomApi } from '../types';
+import type { Building, BuildingApi, ClassroomApi } from '../types';
 
 interface GlobalSearchBarProps {
   onSelectResult: (classroom: ClassroomApi) => void;
@@ -59,6 +63,8 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
   const [isCreating, setIsCreating] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const { enterRoom } = useCurrentRoom();
 
   // Fetch buildings once on mount for prefix validation
   useEffect(() => {
@@ -134,16 +140,31 @@ export default function GlobalSearchBar({ onSelectResult }: GlobalSearchBarProps
         const newClassroom = await createClassroom(building._id, roomPart);
         // Attach building info (the API already populates it, but ensure it's set)
         const enriched: ClassroomApi = { ...newClassroom, building };
-        onSelectResult(enriched);
+
+        // Direct-entry: take the user straight into the new room. The
+        // alternative (zoom-to-building + open the BuildingBubble for room
+        // selection) lives in CampusMap.handleSelectSearchResult and is
+        // still used for picking an existing room from search results — to
+        // revert this create flow back to that UX, replace the
+        // enterRoom/navigate pair below with `onSelectResult(enriched);`
+        const overlay = MAP_OVERLAYS[building.code];
+        const fullBuilding: Building = overlay
+          ? { ...building, ...overlay }
+          : { ...building, x: 0, y: 0, w: 0, h: 0, color: '#888', icon: '🏫' };
+        enterRoom(enriched._id, enriched, fullBuilding);
+        navigate(`/focus-room/${enriched._id}`);
+
         setQuery('');
         setIsExpanded(false);
       } catch {
-        // Errors are logged by the service; show nothing extra here
+        // Service has already logged the error; surface it to the user
+        // here since the silent failure was misleading.
+        toast.error('Failed to create classroom');
       } finally {
         setIsCreating(false);
       }
     },
-    [onSelectResult]
+    [enterRoom, navigate]
   );
 
   // Derive whether the current query matches a valid building pattern
