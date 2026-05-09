@@ -60,8 +60,7 @@ export const useTabPresence = (userId: string | null): boolean => {
       if (msg.tabId === tabId) return; // own claim (defensive — shouldn't happen)
       // Later wins. Same-ts tiebreak by lexicographic tabId so both
       // tabs reach the same verdict.
-      const incomingWins =
-        msg.at > myClaim.at || (msg.at === myClaim.at && msg.tabId > tabId);
+      const incomingWins = msg.at > myClaim.at || (msg.at === myClaim.at && msg.tabId > tabId);
       if (incomingWins) setIsKicked(true);
     };
 

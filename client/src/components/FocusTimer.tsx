@@ -64,7 +64,7 @@ type NoteItem = { text: string; display: boolean };
 
 // ── Timer constants ──────────────────────────────────────────────
 const DEFAULT_FOCUS = 25 * 60;
-const DEFAULT_BREAK = 5 * 60;
+const DEFAULT_BREAK = 10 * 60;
 const MAX_CHARS = 100;
 
 // Section help copy. Surfaced via the ⓘ icon next to each section title;
@@ -108,11 +108,7 @@ const HelpHint = ({ text }: { text: string }) => {
       <span aria-hidden="true">?</span>
       {pos &&
         createPortal(
-          <div
-            className="sdv-help-tooltip"
-            role="tooltip"
-            style={{ top: pos.top, left: pos.left }}
-          >
+          <div className="sdv-help-tooltip" role="tooltip" style={{ top: pos.top, left: pos.left }}>
             {text}
           </div>,
           document.body
@@ -166,6 +162,10 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
   // were away from the screen. `null` = hidden; otherwise the value records
   // which mode just ended so we can pick the right copy.
   const [timeUpMode, setTimeUpMode] = useState<'focus' | 'break' | null>(null);
+  // Last duration the user actually committed to (set on Start). Used to
+  // restore the display when the time-up modal is dismissed, so the user
+  // doesn't have to re-enter the same minutes from 00:00.
+  const committedSecRef = useRef<number | null>(null);
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const onStartRef = useRef(onStart);
@@ -292,7 +292,12 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
       return;
     }
 
-    if (timeLeft === 0) setTimeLeft(mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK);
+    // The committed duration: timeLeft if the user already had a value,
+    // otherwise the mode default. setTimeLeft is async, so we compute
+    // this once and reuse for both the display reset and the
+    // focus_history record.
+    const committedSec = timeLeft > 0 ? timeLeft : mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK;
+    if (timeLeft === 0) setTimeLeft(committedSec);
     setIsRunning(true);
     onTimerStartRef.current?.();
     // Single status push — uses the snapshot of inputs at Start time;
@@ -300,23 +305,23 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
     const statusSnapshot = buildStatus(objectives, mindNotes);
     onStartRef.current(statusSnapshot);
 
+    // Remember the committed duration so handleTimeUpDismiss can restore
+    // the display once the timer hits 0 — otherwise the user is left
+    // staring at 00:00 and has to re-enter the same minutes.
+    committedSecRef.current = committedSec;
+
     if (recordIdRef.current) {
       // Resume from Pause — record already in flight, do not write again.
       return;
     }
 
-    // Fresh Start: capture the user's commitment as plannedDurationSec.
-    // Use the post-Start timeLeft (which we may have just reset above
-    // when timeLeft was 0) so the value reflects the full duration the
-    // user actually committed to, not 0.
-    const plannedDurationSec =
-      timeLeft > 0 ? timeLeft : mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK;
+    // Fresh Start: persist the same committed duration to focus_history.
     void createFocusHistory({
       classroomId,
       mode,
       goal: statusSnapshot.goal,
       thoughts: statusSnapshot.thoughts,
-      plannedDurationSec,
+      plannedDurationSec: committedSec,
     })
       .then((rec) => {
         recordIdRef.current = rec._id;
@@ -329,12 +334,14 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
   };
 
   // The "Stop" button (formerly "Reset") — user explicitly ends the
-  // in-flight session. Timer also returns to default as a side effect,
-  // but the user-intent we record is "stopped", not "reset".
+  // in-flight session. Display restores to the user's last committed
+  // duration so a second attempt picks up at their chosen length, not
+  // the mode's default. Falls back to the mode default if there's no
+  // prior commitment yet (i.e. they hit Stop before ever starting).
   const handleStop = () => {
     if (intervalRef.current) clearInterval(intervalRef.current);
     setIsRunning(false);
-    setTimeLeft(mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK);
+    setTimeLeft(committedSecRef.current ?? (mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK));
     finalizeRecord('stopped');
   };
 
@@ -360,12 +367,22 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
     commitEdit();
   };
 
-  // ESC closes the time-up modal too — mouse users get "click anywhere",
+  // Closes the time-up modal AND restores the timer display to whatever
+  // the user committed to on their last Start, so they can hit Start
+  // again without re-entering the minutes from 00:00.
+  const handleTimeUpDismiss = () => {
+    if (committedSecRef.current != null) {
+      setTimeLeft(committedSecRef.current);
+    }
+    setTimeUpMode(null);
+  };
+
+  // ESC dismisses the modal too — mouse users get "click anywhere",
   // keyboard users get an equivalent affordance.
   useEffect(() => {
     if (!timeUpMode) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setTimeUpMode(null);
+      if (e.key === 'Escape') handleTimeUpDismiss();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -578,7 +595,7 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
             role="dialog"
             aria-modal="true"
             aria-labelledby="sdv-timeup-title"
-            onClick={() => setTimeUpMode(null)}
+            onClick={handleTimeUpDismiss}
           >
             <div className="sdv-timeup-card">
               <div className="sdv-timeup-icon" aria-hidden="true">

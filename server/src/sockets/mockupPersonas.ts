@@ -195,9 +195,7 @@ export interface MockupPersona {
  * per-room sprite uniqueness by feeding pre-shuffled sprite ids. Without
  * it the sprite is sampled freely from the whole pool.
  */
-export const buildRandomMockupPersona = (overrides?: {
-  roomAvatarUrl?: string;
-}): MockupPersona => {
+export const buildRandomMockupPersona = (overrides?: { roomAvatarUrl?: string }): MockupPersona => {
   const nameTuple = pickOne(NAME_FLAG_TUPLES);
   const major = pickOne(MAJORS);
   const goal = pickOne(GOALS);

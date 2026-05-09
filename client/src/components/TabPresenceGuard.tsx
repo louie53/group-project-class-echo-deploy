@@ -26,14 +26,10 @@ export default function TabPresenceGuard() {
         </div>
         <h2 className="tab-kick-title">Account opened in another tab</h2>
         <p className="tab-kick-body">
-          Rush Hours runs one active session per account. This tab has been put on
-          hold so the other one can stay in the room.
+          Rush Hours runs one active session per account. This tab has been put on hold so the other
+          one can stay in the room.
         </p>
-        <button
-          type="button"
-          className="tab-kick-button"
-          onClick={() => window.location.reload()}
-        >
+        <button type="button" className="tab-kick-button" onClick={() => window.location.reload()}>
           Use this tab instead
         </button>
       </div>
