@@ -105,14 +105,10 @@ export const getUsersByIds = async (
       return {
         _id: u._id.toString(),
         name:
-          privacy?.nicknameVisible === false
-            ? ''
-            : profile?.displayName || u.name || 'Anonymous',
+          privacy?.nicknameVisible === false ? '' : profile?.displayName || u.name || 'Anonymous',
         avatar: u.avatar ?? '',
         nationality:
-          privacy?.nationalityVisible === false
-            ? ''
-            : profile?.countryCode || u.nationality || '',
+          privacy?.nationalityVisible === false ? '' : profile?.countryCode || u.nationality || '',
         major: privacy?.majorVisible === false ? '' : profile?.major || u.major || '',
         roomAvatarUrl: profile?.classroomAvatar || u.roomAvatarUrl || DEFAULT_ROOM_AVATAR_ID,
       };

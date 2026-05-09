@@ -8,10 +8,7 @@ import DynamicDisplay, { type SeatedCharacter } from './DynamicDisplay';
 import RealtimeChat from './RealtimeChat';
 import { HEADER_HEIGHT_COMPACT } from './Header';
 import { DEFAULT_CHARACTER_ID, findCharacterSprite } from '../constants/characterSprites';
-import {
-  MOCKUP_NPC_ROOM_NAMES,
-  buildMockupClassroomNpcs,
-} from '../constants/mockupClassroomNpcs';
+import { MOCKUP_NPC_ROOM_NAMES, buildMockupClassroomNpcs } from '../constants/mockupClassroomNpcs';
 import { sceneIdFromRoomType } from '../constants/roomScenes';
 import { useFocusRoomSocket } from '../hooks/useFocusRoomSocket';
 import type {
@@ -274,9 +271,7 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
   }, []);
 
   const roomName =
-    building && classroom
-      ? `${building.name} — ${classroom.name}`
-      : `Room ${classroomId}`;
+    building && classroom ? `${building.name} — ${classroom.name}` : `Room ${classroomId}`;
 
   // If the server kicked us (same account joined elsewhere), drop the local
   // record so the Header button does not pretend we are still in.
