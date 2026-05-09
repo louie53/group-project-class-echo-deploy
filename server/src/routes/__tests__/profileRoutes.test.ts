@@ -23,8 +23,7 @@ beforeEach(async () => {
 
 const NZ_TZ = 'Pacific/Auckland';
 
-const todayLocalDate = (): string =>
-  new Date().toLocaleDateString('en-CA', { timeZone: NZ_TZ });
+const todayLocalDate = (): string => new Date().toLocaleDateString('en-CA', { timeZone: NZ_TZ });
 
 const shiftDate = (dateStr: string, dayDelta: number): string => {
   const utc = new Date(`${dateStr}T00:00:00.000Z`);
