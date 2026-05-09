@@ -115,7 +115,10 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
     wasReplaced,
     socket,
   } = useFocusRoomSocket(classroomId);
-  const { messages, sendMessage } = useChat(socket);
+
+  const { messages, sendMessage, pendingMessage, forceSend, cancelPending, isSending, isBlocked } =
+    useChat(socket, classroomId);
+
   const { user } = useAuth();
   const currentUserId = user?._id ?? '';
 
@@ -590,9 +593,16 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
             }}
           >
             <RealtimeChat
+              key={classroomId}
+              classroomId={classroomId}
               messages={messages}
               onSendMessage={sendMessage}
               currentUserId={currentUserId}
+              pendingMessage={pendingMessage}
+              onForceSend={forceSend}
+              onCancelPending={cancelPending}
+              isSending={isSending}
+              isBlocked={isBlocked}
             />
           </div>
         </div>
