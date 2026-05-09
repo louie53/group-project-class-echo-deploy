@@ -1,0 +1,70 @@
+name: Backend Tests
+
+on:
+  pull_request:
+    branches: [main]
+
+# Cancel any in-flight run on the same PR when a new commit is pushed.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Check for backend changes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'server/**'
+              - '.github/workflows/backend-tests.yml'
+
+  test:
+    name: Run Backend Tests
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Run tests
+        working-directory: server
+        run: npm run test:run -- --reporter=verbose
+
+  # Always reports a status check for branch-protection wiring, even when the
+  # test job is skipped because nothing under server/ changed.
+  status:
+    name: Backend Tests Status
+    runs-on: ubuntu-latest
+    needs: [changes, test]
+    if: always()
+    steps:
+      - name: Report skipped
+        if: needs.changes.outputs.backend != 'true'
+        run: echo "Backend tests skipped - no backend files changed"
+
+      - name: Check test result
+        if: needs.changes.outputs.backend == 'true' && needs.test.result != 'success'
+        run: exit 1
