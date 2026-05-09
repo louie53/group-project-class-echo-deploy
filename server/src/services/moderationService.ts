@@ -5,17 +5,18 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-const getAction = (scores: any, flagged: boolean): ModerationAction => {
-  const {
-    harassment,
-    hate,
-    violence,
-    sexual,
-    ['self-harm']: selfHarm,
-    ['sexual/minors']: sexualMinors,
-    ['harassment/threatening']: harassmentThreat,
-    ['hate/threatening']: hateThreat,
-  } = scores;
+type ModerationScores = ModerationResult['scores'];
+type ModerationCategories = ModerationResult['categories'];
+
+const getAction = (scores: ModerationScores, flagged: boolean): ModerationAction => {
+  const harassment = scores.harassment ?? 0;
+  const hate = scores.hate ?? 0;
+  const violence = scores.violence ?? 0;
+  const sexual = scores.sexual ?? 0;
+  const selfHarm = scores['self-harm'] ?? 0;
+  const sexualMinors = scores['sexual/minors'] ?? 0;
+  const harassmentThreat = scores['harassment/threatening'] ?? 0;
+  const hateThreat = scores['hate/threatening'] ?? 0;
 
   // BLOCK
   if (
@@ -55,8 +56,10 @@ export const moderateMessage = async (content: string): Promise<ModerationResult
 
     const result = response.results[0];
 
-    const action = getAction(result.category_scores, result.flagged);
+    const scores = result.category_scores as unknown as ModerationScores;
+    const categories = result.categories as unknown as ModerationCategories;
 
+    const action = getAction(scores, result.flagged);
     const latency = Date.now() - start;
 
     console.info('[MODERATION]', {
@@ -64,13 +67,13 @@ export const moderateMessage = async (content: string): Promise<ModerationResult
       action,
       flagged: result.flagged,
       latency,
-      scores: result.category_scores,
+      scores,
     });
 
     return {
       flagged: result.flagged,
-      categories: result.categories,
-      scores: result.category_scores,
+      categories,
+      scores,
       action,
     };
   } catch (error) {
@@ -78,8 +81,8 @@ export const moderateMessage = async (content: string): Promise<ModerationResult
 
     return {
       flagged: false,
-      categories: {} as any,
-      scores: {} as any,
+      categories: {} as ModerationCategories,
+      scores: {} as ModerationScores,
       action: 'allow',
     };
   }

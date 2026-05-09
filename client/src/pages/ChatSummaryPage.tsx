@@ -1,4 +1,5 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import apiClient from '../services/apiClient';
 import './ChatSummaryPage.css';
 
@@ -34,6 +35,26 @@ interface ChatSummaryResponse {
 }
 
 const ADMIN_SESSION_KEY = 'chat-summary-unlocked';
+
+const isRecord = (value: unknown): value is Record<string, unknown> => {
+  return typeof value === 'object' && value !== null;
+};
+
+const isChatSummaryResponse = (value: unknown): value is ChatSummaryResponse => {
+  return isRecord(value) && Array.isArray(value.data);
+};
+
+const getChatSummaryData = (response: unknown): ChatSummaryUser[] => {
+  if (isChatSummaryResponse(response)) {
+    return response.data;
+  }
+
+  if (isRecord(response) && isChatSummaryResponse(response.data)) {
+    return response.data.data;
+  }
+
+  return [];
+};
 
 const formatDateTime = (value: string): string => {
   return new Date(value).toLocaleString('en-NZ', {
@@ -84,10 +105,10 @@ const ChatSummaryPage = () => {
       setErrorMessage(null);
 
       try {
-        const response = await apiClient.get<ChatSummaryResponse>('/admin/chat-summary');
+        const response = await apiClient.get('/admin/chat-summary');
 
         if (!isCancelled) {
-          setUsers(response.data);
+          setUsers(getChatSummaryData(response));
         }
       } catch (error) {
         if (!isCancelled) {

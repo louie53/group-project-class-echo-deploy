@@ -2,12 +2,17 @@ import { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react
 import { MessageCircle, Send } from './icons/PixelIcons';
 import type { ChatMessage } from '../types/chatMessage';
 
+interface PendingMessage {
+  messageId?: string;
+  content: string;
+}
+
 interface RealtimeChatProps {
   classroomId?: string;
   messages: ChatMessage[];
   onSendMessage: (content: string) => void;
   currentUserId: string;
-  pendingMessage: any;
+  pendingMessage: PendingMessage | null;
   onForceSend: () => void;
   onCancelPending: () => void;
   isSending: boolean;
@@ -47,16 +52,30 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
     if (!classroomId) return;
 
     staleMessagesRef.current = messages;
+
+    // This reset must happen before paint to prevent old classroom messages
+    // from briefly flashing when switching classrooms.
     setVisibleMessages([]);
     setInputValue('');
     setSubmittedMessage(null);
+
+    // We intentionally only depend on classroomId.
+    // `messages` is captured here as the stale message list for the previous room.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [classroomId]);
 
   useEffect(() => {
     if (staleMessagesRef.current === messages) return;
 
     staleMessagesRef.current = null;
-    setVisibleMessages(messages);
+
+    const frameId = requestAnimationFrame(() => {
+      setVisibleMessages(messages);
+    });
+
+    return () => {
+      cancelAnimationFrame(frameId);
+    };
   }, [messages]);
 
   useEffect(() => {
@@ -74,14 +93,17 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
       return message.userId === currentUserId && message.content === submittedMessage;
     });
 
-    if (wasAccepted) {
+    if (!wasAccepted) return;
+
+    const frameId = requestAnimationFrame(() => {
       setInputValue('');
       setSubmittedMessage(null);
+      inputRef.current?.focus();
+    });
 
-      requestAnimationFrame(() => {
-        inputRef.current?.focus();
-      });
-    }
+    return () => {
+      cancelAnimationFrame(frameId);
+    };
   }, [visibleMessages, submittedMessage, pendingMessage, isSending, currentUserId]);
 
   const handleEditPendingMessage = useCallback(() => {
@@ -230,7 +252,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
         </div>
       )}
 
-      {/* Moderation UI */}
+      {/* Warning moderation UI */}
       {pendingMessage && !isBlocked && (
         <div
           className="mx-3 mb-2 p-3 rounded-md border-2"
@@ -319,6 +341,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
         </div>
       )}
 
+      {/* Blocked moderation UI */}
       {pendingMessage && isBlocked && (
         <div
           className="mx-3 mb-2 p-3 rounded-md border-2"

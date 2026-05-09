@@ -1,22 +1,32 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import type { Socket } from 'socket.io-client';
 import type { ChatMessage } from '../types/chatMessage';
 import { logger } from '../utils/logger';
 
+interface PendingMessage {
+  messageId: string;
+  content: string;
+}
+
 export const useChat = (socket: Socket | null, classroomId?: string) => {
-  // console.log(socket);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
-  const [pendingMessage, setPendingMessage] = useState<null | {
-    messageId: string;
-    content: string;
-  }>(null);
+  const [pendingMessage, setPendingMessage] = useState<PendingMessage | null>(null);
 
   const [isSending, setIsSending] = useState(false);
+
+  // Used by UI to determine whether the pending message was blocked
   const [isBlocked, setIsBlocked] = useState(false);
 
-  // Reset chat state when classroom changes
-  useEffect(() => {
+  const [activeClassroomId, setActiveClassroomId] = useState<string | undefined>(classroomId);
+
+  const activeClassroomIdRef = useRef<string | undefined>(classroomId);
+
+  const markClassroomAsActive = useCallback(() => {
+    if (activeClassroomIdRef.current === classroomId) return;
+
+    activeClassroomIdRef.current = classroomId;
+    setActiveClassroomId(classroomId);
     setMessages([]);
     setPendingMessage(null);
     setIsBlocked(false);
@@ -32,10 +42,15 @@ export const useChat = (socket: Socket | null, classroomId?: string) => {
     logger.info('useChat', 'Attaching socket listeners');
 
     const handleMessage = (message: ChatMessage) => {
-      setMessages((prev) => [...prev, message]);
+      if (activeClassroomIdRef.current !== classroomId) {
+        activeClassroomIdRef.current = classroomId;
+        setActiveClassroomId(classroomId);
+        setMessages([message]);
+      } else {
+        setMessages((prev) => [...prev, message]);
+      }
 
       setIsSending(false);
-
       setPendingMessage(null);
       setIsBlocked(false);
     };
@@ -47,6 +62,9 @@ export const useChat = (socket: Socket | null, classroomId?: string) => {
       };
     }) => {
       logger.warn('useChat', 'Message requires confirmation');
+
+      activeClassroomIdRef.current = classroomId;
+      setActiveClassroomId(classroomId);
 
       setPendingMessage({
         messageId: data.payload.messageId,
@@ -64,6 +82,9 @@ export const useChat = (socket: Socket | null, classroomId?: string) => {
       };
     }) => {
       logger.warn('useChat', 'Message blocked by moderation');
+
+      activeClassroomIdRef.current = classroomId;
+      setActiveClassroomId(classroomId);
 
       setPendingMessage({
         messageId: data.payload.messageId ?? '',
@@ -91,7 +112,7 @@ export const useChat = (socket: Socket | null, classroomId?: string) => {
       socket.off('chat:block', handleBlock);
       socket.off('chat:error', handleError);
     };
-  }, [socket]);
+  }, [socket, classroomId]);
 
   const sendMessage = useCallback(
     (content: string) => {
@@ -99,17 +120,20 @@ export const useChat = (socket: Socket | null, classroomId?: string) => {
       if (!content.trim()) return;
       if (isSending) return;
 
-      setIsSending(true);
+      markClassroomAsActive();
 
+      setIsSending(true);
       setIsBlocked(false);
 
       socket.emit('chat:preview-send', { content });
     },
-    [socket, isSending]
+    [socket, isSending, markClassroomAsActive]
   );
 
   const forceSend = useCallback(() => {
     if (!socket || !pendingMessage) return;
+
+    markClassroomAsActive();
 
     setIsSending(true);
 
@@ -119,20 +143,24 @@ export const useChat = (socket: Socket | null, classroomId?: string) => {
 
     setPendingMessage(null);
     setIsBlocked(false);
-  }, [socket, pendingMessage]);
+  }, [socket, pendingMessage, markClassroomAsActive]);
 
   const cancelPending = useCallback(() => {
     setPendingMessage(null);
     setIsBlocked(false);
   }, []);
 
+  const visibleMessages = activeClassroomId === classroomId ? messages : [];
+
+  const visiblePendingMessage = activeClassroomId === classroomId ? pendingMessage : null;
+
   return {
-    messages,
+    messages: visibleMessages,
     sendMessage,
-    pendingMessage,
+    pendingMessage: visiblePendingMessage,
     forceSend,
     cancelPending,
-    isSending,
-    isBlocked,
+    isSending: activeClassroomId === classroomId ? isSending : false,
+    isBlocked: activeClassroomId === classroomId ? isBlocked : false,
   };
 };

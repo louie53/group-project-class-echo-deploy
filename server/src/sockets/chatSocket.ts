@@ -9,7 +9,48 @@ import User from '../models/User';
 const DEFAULT_CHAT_NAME = 'Anonymous';
 const DEFAULT_CHAT_AVATAR = '/images/profileAvatar/0.png';
 
-const getChatDisplayUser = (user: any) => {
+interface ChatSocketUser {
+  _id: {
+    toString: () => string;
+  };
+  name?: string;
+  avatar?: string;
+  profile?: {
+    displayName?: string;
+    privacy?: {
+      nicknameVisible?: boolean;
+    };
+  };
+}
+
+interface ChatDisplayUser {
+  name?: string;
+  avatar?: string;
+  profile?: {
+    displayName?: string;
+    privacy?: {
+      nicknameVisible?: boolean;
+    };
+  };
+}
+
+interface PreviewSendPayload {
+  content?: string;
+}
+
+interface ForceSendPayload {
+  messageId?: string;
+}
+
+const isPreviewSendPayload = (payload: unknown): payload is PreviewSendPayload => {
+  return typeof payload === 'object' && payload !== null && 'content' in payload;
+};
+
+const isForceSendPayload = (payload: unknown): payload is ForceSendPayload => {
+  return typeof payload === 'object' && payload !== null && 'messageId' in payload;
+};
+
+const getChatDisplayUser = (user: ChatDisplayUser) => {
   const nicknameVisible = user.profile?.privacy?.nicknameVisible;
 
   if (nicknameVisible === false) {
@@ -27,9 +68,11 @@ const getChatDisplayUser = (user: any) => {
 
 export const registerChatHandlers = (socket: Socket, namespace: Namespace): void => {
   // preview-send (1st moderation step)
-  socket.on('chat:preview-send', async (payload) => {
-    const content = typeof payload?.content === 'string' ? payload.content : '';
-    const user = socket.data.user;
+  socket.on('chat:preview-send', async (payload: unknown) => {
+    const content =
+      isPreviewSendPayload(payload) && typeof payload.content === 'string' ? payload.content : '';
+
+    const user = socket.data.user as ChatSocketUser | undefined;
 
     // Guard: ensure user exists
     if (!user) {
@@ -61,7 +104,7 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
 
     try {
       const freshUser = await User.findById(user._id);
-      const chatUser = getChatDisplayUser(freshUser || user);
+      const chatUser = getChatDisplayUser((freshUser || user) as ChatDisplayUser);
 
       // run AI moderation
       const moderation = await moderateMessage(safeContent);
@@ -72,7 +115,7 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
       const now = new Date();
 
       const saved = await saveMessage({
-        classroomId: classroomId!,
+        classroomId,
         userId: user._id.toString(),
         name: chatUser.name,
         avatar: chatUser.avatar,
@@ -141,13 +184,21 @@ export const registerChatHandlers = (socket: Socket, namespace: Namespace): void
   });
 
   // force-send (user overrides warning)
-  socket.on('chat:force-send', async (payload) => {
-    const { messageId } = payload;
+  socket.on('chat:force-send', async (payload: unknown) => {
+    const messageId =
+      isForceSendPayload(payload) && typeof payload.messageId === 'string' ? payload.messageId : '';
 
-    const user = socket.data.user;
+    const user = socket.data.user as ChatSocketUser | undefined;
     const classroomId = findCurrentClassroom(socket);
 
     if (!user || !classroomId) return;
+
+    if (!messageId) {
+      socket.emit('chat:error', {
+        message: 'Message ID is required',
+      });
+      return;
+    }
 
     try {
       const savedMessage = await updateMessage(messageId, {
