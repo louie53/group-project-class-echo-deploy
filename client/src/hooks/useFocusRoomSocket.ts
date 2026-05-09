@@ -77,7 +77,8 @@ export const useFocusRoomSocket = (
         classroomId,
         preferredSeatId: preferredSeatIdRef.current,
       });
-      socket.emit('chat:load'); // Chat history can be loaded immediately on connect since the server queues messages until join is processed.
+      //Chat history is not loaded by policy.
+      // socket.emit('chat:load'); // Chat history can be loaded immediately on connect since the server queues messages until join is processed.
     });
 
     socket.on('disconnect', () => {

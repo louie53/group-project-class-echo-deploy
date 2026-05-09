@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { ModerationResult } from '../types/moderationCategories';
 
 export interface IChatMessage extends Document {
   classroomId: string;
@@ -7,6 +8,8 @@ export interface IChatMessage extends Document {
   avatar?: string;
   content: string;
   createdAt: Date;
+
+  moderation: ModerationResult;
 }
 
 const ChatMessageSchema: Schema = new Schema(
@@ -17,11 +20,18 @@ const ChatMessageSchema: Schema = new Schema(
     avatar: { type: String },
     content: { type: String, required: true },
     createdAt: { type: Date, default: Date.now },
+
+    moderation: {
+      flagged: { type: Boolean, required: true },
+      categories: { type: Schema.Types.Mixed, required: true },
+      scores: { type: Schema.Types.Mixed, required: true },
+      action: { type: String, required: true },
+      forced: { type: Boolean, default: false },
+    },
   },
-  { timestamps: false } // Disable automatic timestamps since createdAt is managed manually
+  { timestamps: false }
 );
 
-// Index to optimize recent message queries per classroom
 ChatMessageSchema.index({ classroomId: 1, createdAt: -1 });
 
 export default mongoose.model<IChatMessage>('ChatMessage', ChatMessageSchema);
