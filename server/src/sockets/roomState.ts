@@ -5,9 +5,17 @@ import { getSeatIds, type SceneId } from './seats';
 export interface MemberStatus {
   goal: string;
   thoughts: string[];
+  /** Server-side timestamp of the most recent thought addition. Used by the
+   * Campus overview endpoint to sort members by recency. Null until the
+   * member adds their first thought. */
+  lastThoughtAt: number | null;
 }
 
-export const EMPTY_MEMBER_STATUS: MemberStatus = { goal: '', thoughts: [] };
+export const EMPTY_MEMBER_STATUS: MemberStatus = {
+  goal: '',
+  thoughts: [],
+  lastThoughtAt: null,
+};
 
 // Members hold no profile snapshot — clients fetch the latest profile via
 // GET /users/by-ids whenever members change or a user:profile-updated event
@@ -17,6 +25,10 @@ export interface Member {
   socketId: string;
   seatId: string;
   status: MemberStatus;
+  /** Set on Members synthesised by the mockupPresence factory. Defensive
+   * marker so future cleanup logic can distinguish synthetic occupants
+   * (no real socket, never disconnect on their own) from real users. */
+  isMock?: boolean;
 }
 
 /** classroomId → (socketId → Member). Single-process in-memory state. */
@@ -68,6 +80,32 @@ export const addMember = (classroomId: string, member: Member): void => {
   getOrCreate(classroomId).set(member.socketId, member);
 };
 
+/**
+ * Mockup-factory entry point. Functionally identical to addMember but named
+ * to make synthesis sites obvious in the call graph; the caller must mark
+ * the Member with `isMock: true`.
+ */
+export const addMockMember = (classroomId: string, member: Member): void => {
+  getOrCreate(classroomId).set(member.socketId, member);
+};
+
+/** Drop every Member with `isMock: true` from every classroom. Returns the
+ *  number of mock members removed. Used by the toggle-off / regenerate
+ *  flows. */
+export const removeAllMockMembers = (): number => {
+  let removed = 0;
+  for (const [classroomId, state] of classroomStates) {
+    for (const [socketId, member] of state) {
+      if (member.isMock) {
+        state.delete(socketId);
+        removed++;
+      }
+    }
+    if (state.size === 0) classroomStates.delete(classroomId);
+  }
+  return removed;
+};
+
 export const updateMemberSeat = (
   classroomId: string,
   socketId: string,
@@ -83,12 +121,17 @@ export const updateMemberSeat = (
 export const updateMemberStatus = (
   classroomId: string,
   socketId: string,
-  status: MemberStatus
+  next: { goal: string; thoughts: string[] }
 ): Member | null => {
   const state = classroomStates.get(classroomId);
   const member = state?.get(socketId);
   if (!member) return null;
-  member.status = status;
+  // Bump lastThoughtAt only when a new thought is added (length grows).
+  // Re-saving the same goal or shrinking the list shouldn't refresh recency.
+  const prev = member.status;
+  const lastThoughtAt =
+    next.thoughts.length > prev.thoughts.length ? Date.now() : prev.lastThoughtAt;
+  member.status = { goal: next.goal, thoughts: next.thoughts, lastThoughtAt };
   return member;
 };
 
@@ -105,6 +148,20 @@ export const getMembers = (classroomId: string): Member[] => {
   const state = classroomStates.get(classroomId);
   if (!state) return [];
   return Array.from(state.values());
+};
+
+/**
+ * Snapshot every classroom that currently has at least one member, keyed by
+ * classroomId. Used by the Campus overview endpoint to aggregate live
+ * presence across the whole campus in one pass.
+ */
+export const getAllClassroomMembers = (): Map<string, Member[]> => {
+  const out = new Map<string, Member[]>();
+  for (const [classroomId, state] of classroomStates) {
+    if (state.size === 0) continue;
+    out.set(classroomId, Array.from(state.values()));
+  }
+  return out;
 };
 
 /** Find every classroom this socket has joined and remove it; return entries. */

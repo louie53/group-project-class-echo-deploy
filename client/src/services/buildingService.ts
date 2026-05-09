@@ -72,6 +72,37 @@ export const searchClassroomsGlobal = async (query: string): Promise<ClassroomAp
   }
 };
 
+export interface OverviewMember {
+  userId: string;
+  /** Character sprite id (e.g. "character_1"); resolve via findCharacterSprite. */
+  roomAvatarUrl: string;
+  /** Empty string ⇒ hidden by privacy or unset; UI suppresses the line. */
+  name: string;
+  /** ISO 3166-1 alpha-2 country code; '' = hidden/unset. */
+  nationality: string;
+  major: string;
+  classroomName: string;
+  display: { kind: 'thought' | 'goal' | 'fallback'; text: string };
+  lastThoughtAt: number | null;
+}
+
+export interface OverviewBuilding {
+  buildingId: string;
+  members: OverviewMember[];
+}
+
+export const fetchCampusOverview = async (): Promise<OverviewBuilding[]> => {
+  try {
+    const response = await apiClient.get<unknown, ApiResponse<{ buildings: OverviewBuilding[] }>>(
+      '/buildings/overview'
+    );
+    return response.data.buildings;
+  } catch (error) {
+    logger.error('buildingService -> fetchCampusOverview', 'Failed to fetch overview', error);
+    throw error;
+  }
+};
+
 export const createClassroom = async (
   buildingId: string,
   roomNumber: string

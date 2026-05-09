@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { toast } from 'sonner';
+import { createPortal } from 'react-dom';
 import type { FocusRoomMemberStatus } from '../types/focusRoomSocket';
 import {
   closeFocusHistory,
@@ -64,8 +64,58 @@ type NoteItem = { text: string; display: boolean };
 
 // ── Timer constants ──────────────────────────────────────────────
 const DEFAULT_FOCUS = 25 * 60;
-const DEFAULT_BREAK = 5 * 60;
+const DEFAULT_BREAK = 10 * 60;
 const MAX_CHARS = 100;
+
+// Section help copy. Surfaced via the ⓘ icon next to each section title;
+// kept here so the wording is easy to edit without hunting through JSX.
+const OBJECTIVE_HELP =
+  "Your goal for this focus session. Saved to your study history when you hit Start. Toggle 'Share in room' to display it above your character so people nearby can see what you're working on.";
+const RANDOM_THOUGHTS_HELP =
+  "Anything on your mind right now — quick notes, vents, reminders. Saved with your session when you hit Start. Use 'Share in room' on each line to choose which ones show above your character.";
+
+// Small "?" badge next to a section title that reveals a styled tooltip
+// on hover or keyboard focus. The tooltip is portalled to document.body
+// because the FocusTimer's own scroll container would otherwise clip it
+// when it extends past the sidebar's right edge. CSS lives in
+// stardew.css (.sdv-help / .sdv-help-tooltip).
+const HelpHint = ({ text }: { text: string }) => {
+  const iconRef = useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+
+  const showTooltip = () => {
+    const rect = iconRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    // 6px below the icon, left edge aligned with icon's right edge so the
+    // tooltip extends rightward into the room view area instead of
+    // overflowing past the left edge of the viewport.
+    setPos({ top: rect.bottom + 6, left: rect.right + 4 });
+  };
+  const hideTooltip = () => setPos(null);
+
+  return (
+    <span
+      ref={iconRef}
+      className="sdv-help"
+      tabIndex={0}
+      role="note"
+      aria-label="What is this?"
+      onMouseEnter={showTooltip}
+      onMouseLeave={hideTooltip}
+      onFocus={showTooltip}
+      onBlur={hideTooltip}
+    >
+      <span aria-hidden="true">?</span>
+      {pos &&
+        createPortal(
+          <div className="sdv-help-tooltip" role="tooltip" style={{ top: pos.top, left: pos.left }}>
+            {text}
+          </div>,
+          document.body
+        )}
+    </span>
+  );
+};
 
 // Default `display: true` — users opt out, not in. The Show toggle only gates
 // what appears above the character; empty text is filtered out by buildStatus
@@ -106,6 +156,16 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
   // ── Note state ───────────────────────────────────────────────
   const [objectives, setObjectives] = useState<NoteItem[]>(EMPTY_OBJECTIVES);
   const [mindNotes, setMindNotes] = useState<NoteItem[]>(EMPTY_MIND_NOTES);
+
+  // ── Timer-zero modal ─────────────────────────────────────────
+  // Persistent (no auto-dismiss) so the user doesn't miss the cue if they
+  // were away from the screen. `null` = hidden; otherwise the value records
+  // which mode just ended so we can pick the right copy.
+  const [timeUpMode, setTimeUpMode] = useState<'focus' | 'break' | null>(null);
+  // Last duration the user actually committed to (set on Start). Used to
+  // restore the display when the time-up modal is dismissed, so the user
+  // doesn't have to re-enter the same minutes from 00:00.
+  const committedSecRef = useRef<number | null>(null);
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const onStartRef = useRef(onStart);
@@ -174,17 +234,13 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
         clearInterval(intervalRef.current!);
         setIsRunning(false);
         // Timer ran to zero — close as 'completed' and surface a chime
-        // + toast so the user knows. UI then unlocks (mode toggle, edit,
-        // Start) so they can start a new session if they want. See
+        // + a centered persistent modal (instead of a fading toast) so
+        // the user can't miss it. UI unlocks underneath the modal so a
+        // new session can be started as soon as it's dismissed. See
         // docs/focus-history.md for the countdown-zero behavior.
         finalizeRecord('completed');
         playChime();
-        const isFocus = modeRef.current === 'focus';
-        toast.success(isFocus ? 'Focus session done!' : 'Break time over!', {
-          description: isFocus
-            ? 'Take a break, or start another focus session.'
-            : 'Ready for another focus session?',
-        });
+        setTimeUpMode(modeRef.current);
       }
     }, 1000);
     return () => {
@@ -236,7 +292,12 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
       return;
     }
 
-    if (timeLeft === 0) setTimeLeft(mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK);
+    // The committed duration: timeLeft if the user already had a value,
+    // otherwise the mode default. setTimeLeft is async, so we compute
+    // this once and reuse for both the display reset and the
+    // focus_history record.
+    const committedSec = timeLeft > 0 ? timeLeft : mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK;
+    if (timeLeft === 0) setTimeLeft(committedSec);
     setIsRunning(true);
     onTimerStartRef.current?.();
     // Single status push — uses the snapshot of inputs at Start time;
@@ -244,23 +305,23 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
     const statusSnapshot = buildStatus(objectives, mindNotes);
     onStartRef.current(statusSnapshot);
 
+    // Remember the committed duration so handleTimeUpDismiss can restore
+    // the display once the timer hits 0 — otherwise the user is left
+    // staring at 00:00 and has to re-enter the same minutes.
+    committedSecRef.current = committedSec;
+
     if (recordIdRef.current) {
       // Resume from Pause — record already in flight, do not write again.
       return;
     }
 
-    // Fresh Start: capture the user's commitment as plannedDurationSec.
-    // Use the post-Start timeLeft (which we may have just reset above
-    // when timeLeft was 0) so the value reflects the full duration the
-    // user actually committed to, not 0.
-    const plannedDurationSec =
-      timeLeft > 0 ? timeLeft : mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK;
+    // Fresh Start: persist the same committed duration to focus_history.
     void createFocusHistory({
       classroomId,
       mode,
       goal: statusSnapshot.goal,
       thoughts: statusSnapshot.thoughts,
-      plannedDurationSec,
+      plannedDurationSec: committedSec,
     })
       .then((rec) => {
         recordIdRef.current = rec._id;
@@ -273,12 +334,14 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
   };
 
   // The "Stop" button (formerly "Reset") — user explicitly ends the
-  // in-flight session. Timer also returns to default as a side effect,
-  // but the user-intent we record is "stopped", not "reset".
+  // in-flight session. Display restores to the user's last committed
+  // duration so a second attempt picks up at their chosen length, not
+  // the mode's default. Falls back to the mode default if there's no
+  // prior commitment yet (i.e. they hit Stop before ever starting).
   const handleStop = () => {
     if (intervalRef.current) clearInterval(intervalRef.current);
     setIsRunning(false);
-    setTimeLeft(mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK);
+    setTimeLeft(committedSecRef.current ?? (mode === 'focus' ? DEFAULT_FOCUS : DEFAULT_BREAK));
     finalizeRecord('stopped');
   };
 
@@ -303,6 +366,27 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
     if (related === minsInputRef.current || related === secsInputRef.current) return;
     commitEdit();
   };
+
+  // Closes the time-up modal AND restores the timer display to whatever
+  // the user committed to on their last Start, so they can hit Start
+  // again without re-entering the minutes from 00:00.
+  const handleTimeUpDismiss = () => {
+    if (committedSecRef.current != null) {
+      setTimeLeft(committedSecRef.current);
+    }
+    setTimeUpMode(null);
+  };
+
+  // ESC dismisses the modal too — mouse users get "click anywhere",
+  // keyboard users get an equivalent affordance.
+  useEffect(() => {
+    if (!timeUpMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleTimeUpDismiss();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [timeUpMode]);
 
   // ── Render ───────────────────────────────────────────────────
   return (
@@ -429,7 +513,10 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
         <div className="sdv-divider" />
 
         {/* ── Objectives ── */}
-        <p className="sdv-section-title">Objective</p>
+        <div className="sdv-section-title-row">
+          <p className="sdv-section-title">Objective</p>
+          <HelpHint text={OBJECTIVE_HELP} />
+        </div>
         {objectives.map((obj, idx) => (
           <div key={idx} className="sdv-objective-row">
             <textarea
@@ -455,7 +542,10 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
         {/* <div className="sdv-divider" /> */}
 
         {/* ── Random Thoughts ── */}
-        <p className="sdv-section-title">Random Thoughts</p>
+        <div className="sdv-section-title-row">
+          <p className="sdv-section-title">Random Thoughts</p>
+          <HelpHint text={RANDOM_THOUGHTS_HELP} />
+        </div>
         {mindNotes.map((note, idx) => (
           <div key={idx} className="sdv-mind-row">
             <span className="sdv-cloud-icon">☁️</span>
@@ -493,6 +583,37 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
           }}
         />
       </div>
+
+      {/* Persistent timer-zero modal. Portalled so it always sits above
+          the FocusRoom layout regardless of the sidebar's stacking
+          context. Click-anywhere-to-dismiss because the overlay catches
+          all clicks (including ones that bubble up from the inner card). */}
+      {timeUpMode &&
+        createPortal(
+          <div
+            className="sdv-timeup-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sdv-timeup-title"
+            onClick={handleTimeUpDismiss}
+          >
+            <div className="sdv-timeup-card">
+              <div className="sdv-timeup-icon" aria-hidden="true">
+                ⏰
+              </div>
+              <h2 id="sdv-timeup-title" className="sdv-timeup-title">
+                {timeUpMode === 'focus' ? 'Focus session done!' : 'Break time over!'}
+              </h2>
+              <p className="sdv-timeup-body">
+                {timeUpMode === 'focus'
+                  ? 'Take a break, or start another focus session.'
+                  : 'Ready for another focus session?'}
+              </p>
+              <p className="sdv-timeup-dismiss">Click anywhere to dismiss</p>
+            </div>
+          </div>,
+          document.body
+        )}
     </aside>
   );
 };

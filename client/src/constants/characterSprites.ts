@@ -40,14 +40,14 @@ export const CHARACTER_SPRITES: CharacterSprite[] = [
   { id: 'character_1', src: character1, ...DEFAULT_PARAMS, offsetY: 0.25 },
   { id: 'character_2', src: character2, ...DEFAULT_PARAMS },
   { id: 'character_3', src: character3, ...DEFAULT_PARAMS },
-  { id: 'character_4', src: character4, ...DEFAULT_PARAMS, offsetY: -0.5, scale: 5.5 },
+  { id: 'character_4', src: character4, ...DEFAULT_PARAMS },
   { id: 'character_5', src: character5, ...DEFAULT_PARAMS, offsetY: -0.5, scale: 4.5 },
   { id: 'character_6', src: character6, ...DEFAULT_PARAMS },
   { id: 'character_7', src: character7, ...DEFAULT_PARAMS },
   { id: 'character_8', src: character8, ...DEFAULT_PARAMS, offsetY: 0.5 },
   { id: 'character_9', src: character9, ...DEFAULT_PARAMS, scale: 4.5 },
   { id: 'character_10', src: character10, ...DEFAULT_PARAMS },
-  { id: 'character_11', src: character11, ...DEFAULT_PARAMS, scale: 4.2 },
+  { id: 'character_11', src: character11, ...DEFAULT_PARAMS },
 ];
 
 export const DEFAULT_CHARACTER_ID = CHARACTER_SPRITES[0].id;

@@ -12,7 +12,6 @@ import {
   getUserSocket,
   isSeatFree,
   type Member,
-  type MemberStatus,
   pickRandomFreeSeat,
   removeMember,
   removeSocketFromAllClassrooms,
@@ -156,7 +155,7 @@ export const registerFocusRoomHandlers = (socket: Socket, namespace: Namespace):
 
     const goalRaw = typeof payload?.goal === 'string' ? payload.goal : '';
     const thoughtsRaw = Array.isArray(payload?.thoughts) ? payload.thoughts : [];
-    const status: MemberStatus = {
+    const next = {
       goal: goalRaw.slice(0, 200).trim(),
       thoughts: thoughtsRaw
         .filter((t): t is string => typeof t === 'string')
@@ -165,7 +164,7 @@ export const registerFocusRoomHandlers = (socket: Socket, namespace: Namespace):
         .slice(0, 10),
     };
 
-    const updated = updateMemberStatus(classroomId, socket.id, status);
+    const updated = updateMemberStatus(classroomId, socket.id, next);
     if (!updated) {
       socket.emit('room:error', { code: 'unknown_member', message: 'Member state missing' });
       return;

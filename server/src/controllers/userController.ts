@@ -1,5 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
+import mongoose from 'mongoose';
+
 import User from '../models/User';
+import { getMockProfile } from '../sockets/mockupPresence';
 import { AppError } from '../utils/AppError';
 import { logger } from '../utils/logger';
 
@@ -87,7 +90,11 @@ export const getUsersByIds = async (
       return next(new AppError(`Too many ids; max ${MAX_IDS}`, 400));
     }
 
-    const users = await User.find({ _id: { $in: ids } }).select(
+    // Mock userIds (`mockup-...`) aren't valid ObjectIds — passing them to
+    // mongoose throws CastError on the whole $in query. Filter to real ids
+    // only; mocks resolve via the mockProfile fallback below.
+    const realIds = ids.filter((id) => mongoose.isValidObjectId(id));
+    const users = await User.find({ _id: { $in: realIds } }).select(
       'name avatar nationality major roomAvatarUrl profile'
     );
 
@@ -113,6 +120,17 @@ export const getUsersByIds = async (
         roomAvatarUrl: profile?.classroomAvatar || u.roomAvatarUrl || DEFAULT_ROOM_AVATAR_ID,
       };
     });
+
+    // Fall back to in-memory mock profiles for any id not in the User
+    // collection. Mock occupants live entirely in process state (no DB
+    // record), so without this branch real clients rendering them would
+    // see "Anonymous" with no nationality/major.
+    const foundIds = new Set(data.map((d) => d._id));
+    for (const id of ids) {
+      if (foundIds.has(id)) continue;
+      const mock = getMockProfile(id);
+      if (mock) data.push(mock);
+    }
 
     res.status(200).json({ success: true, data });
   } catch (error) {

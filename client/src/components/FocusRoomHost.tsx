@@ -8,7 +8,6 @@ import DynamicDisplay, { type SeatedCharacter } from './DynamicDisplay';
 import RealtimeChat from './RealtimeChat';
 import { HEADER_HEIGHT_COMPACT } from './Header';
 import { DEFAULT_CHARACTER_ID, findCharacterSprite } from '../constants/characterSprites';
-import { MOCKUP_NPC_ROOM_NAMES, buildMockupClassroomNpcs } from '../constants/mockupClassroomNpcs';
 import { sceneIdFromRoomType } from '../constants/roomScenes';
 import { useFocusRoomSocket } from '../hooks/useFocusRoomSocket';
 import type {
@@ -45,6 +44,11 @@ const HEADER_HEIGHT = HEADER_HEIGHT_COMPACT;
 
 const clamp = (value: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, value));
 
+// Defaults shown when a member hasn't entered a goal or any thoughts yet.
+// Multiple entries so the in-room bubble cycle has something to rotate
+// through instead of repeating the same line forever.
+const DEFAULT_THOUGHTS = ['Studying...', 'Rushing the assignment'];
+
 const buildThoughts = (status: FocusRoomMemberStatus | undefined | null): string[] => {
   const goal = status?.goal ?? '';
   // Server may send thoughts as null if the member hasn't started a session yet.
@@ -52,7 +56,7 @@ const buildThoughts = (status: FocusRoomMemberStatus | undefined | null): string
   const collected = [goal, ...thoughts]
     .map((s) => (typeof s === 'string' ? s.trim() : ''))
     .filter(Boolean);
-  return collected.length > 0 ? collected : ['Studying...'];
+  return collected.length > 0 ? collected : DEFAULT_THOUGHTS;
 };
 
 // Pairs a room member (which now carries only seat + status) with the
@@ -297,22 +301,6 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
     [members, profilesMap]
   );
 
-  // Mockup NPCs for the demo classroom only. Picked once per room entry
-  // (so they don't jump around as real members join), and re-shuffled on
-  // a page refresh. Final dedupe in `seatedWithMocks` ensures a real user
-  // wins if their seat collides with a mock.
-  const mockNpcs = useMemo(() => {
-    if (!classroom?.name || !MOCKUP_NPC_ROOM_NAMES.includes(classroom.name)) return [];
-    return buildMockupClassroomNpcs(sceneIdFromRoomType(classroom.roomType), new Set());
-  }, [classroom]);
-
-  const seatedWithMocks = useMemo(() => {
-    if (mockNpcs.length === 0) return seatedCharacters;
-    const realSeatIds = new Set(seatedCharacters.map((c) => c.seatId));
-    const filteredMocks = mockNpcs.filter((m) => !realSeatIds.has(m.seatId));
-    return [...seatedCharacters, ...filteredMocks];
-  }, [seatedCharacters, mockNpcs]);
-
   const handleSeatClick = useCallback(
     (seatId: string) => {
       changeSeat(seatId);
@@ -496,7 +484,7 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
 
         <div className="flex-1 min-w-0 relative">
           <DynamicDisplay
-            seatedCharacters={seatedWithMocks}
+            seatedCharacters={seatedCharacters}
             onSeatClick={handleSeatClick}
             pendingSeatId={pendingSeatId}
             sceneId={sceneIdFromRoomType(classroom?.roomType)}

@@ -59,9 +59,15 @@ const BUBBLE_HOVER_SCALE = 1.8;
 const BUBBLE_FADE_DURATION = 250;
 // Typewriter interval per character (ms) — slower feels like the character
 // is speaking word by word rather than streaming AI tokens
-const TYPE_INTERVAL_MS = 90;
-// Hold after a thought finishes typing before advancing to the next (ms)
-const POST_TYPE_HOLD_MS = 2500;
+const TYPE_INTERVAL_MS = 110;
+// Random per-cycle ranges, mirroring useBuildingThoughtCycle. Holding /
+// gapping for variable durations gives every seated character their own
+// rhythm instead of every bubble in the room ticking on the same beat.
+const HOLD_MS_MIN = 5000;
+const HOLD_MS_MAX = 10000;
+const GAP_MS_MIN = 5000;
+const GAP_MS_MAX = 10000;
+const randomMs = (min: number, max: number): number => min + Math.random() * (max - min);
 
 // Convert pixel coordinates to percentages
 const toPercent = (seats: SceneSeat[]): SceneSeat[] =>
@@ -146,65 +152,98 @@ const SeatCharacterView: React.FC<{
   const [bubbleVisible, setBubbleVisible] = useState(false);
   const [hovered, setHovered] = useState(false);
 
+  // 0–5s random offset before this character's first bubble appears.
+  // Without it, every seated character starts typing the moment the room
+  // mounts and the room visibly stutters with synchronised bubbles.
+  // Lazy-init so Math.random() runs once per mount.
+  const [startupDelayMs] = useState(() => Math.random() * 5000);
+  // Gate the main cycle behind a separate effect: the cycle effect early-
+  // returns until `hasStartedUp` flips, and the startup effect owns the
+  // single setTimeout that flips it. Keeps StrictMode's mount/unmount/mount
+  // dance safe (the timer is cleared on each cleanup, restarted fresh on
+  // re-mount), and avoids any "first-run flag turns false then a deps
+  // change makes us skip the delay" bugs the previous ref-based gate had.
+  const [hasStartedUp, setHasStartedUp] = useState(false);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setHasStartedUp(true), startupDelayMs);
+    return () => window.clearTimeout(t);
+  }, [startupDelayMs]);
+
   // Guard against currentIndex going out of range when thoughts shrinks.
   const safeIndex = info.thoughts.length > 0 ? Math.min(currentIndex, info.thoughts.length - 1) : 0;
   const currentThought = info.thoughts[safeIndex] ?? '';
 
-  // Animation cycle: fade-out the whole bubble → fade-in → typewriter the
-  // current thought → hold → advance to the next thought (if more than one).
-  // The cycle restarts whenever the active thought string changes.
+  // Animation cycle: fade-out → fade-in → typewriter → hold (random) →
+  // fade-out → cooldown gap (random, bubble fully gone) → advance to next
+  // thought. The cycle restarts whenever the active thought string changes.
+  // Single-thought characters skip the fade-out + advance and just hold
+  // the bubble open so others can read it indefinitely.
   useEffect(() => {
-    let cancelled = false;
-    let typingTimer: ReturnType<typeof setInterval> | undefined;
-    let advanceTimer: ReturnType<typeof setTimeout> | undefined;
+    if (!hasStartedUp) return;
 
-    // Reset state via a microtask so the setStates happen outside the effect
-    // body itself (otherwise eslint react-hooks/set-state-in-effect flags it).
-    const resetTimer = window.setTimeout(() => {
+    let cancelled = false;
+    const timers: number[] = [];
+    const wait = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const t = window.setTimeout(() => {
+          const idx = timers.indexOf(t);
+          if (idx >= 0) timers.splice(idx, 1);
+          resolve();
+        }, ms);
+        timers.push(t);
+      });
+
+    const run = async () => {
+      // Defer the reset by one tick so the initial setStates aren't called
+      // synchronously from the effect body (eslint
+      // react-hooks/set-state-in-effect would otherwise flag them).
+      await wait(0);
       if (cancelled) return;
       setBubbleVisible(false);
       setTypedText('');
-    }, 0);
 
-    const fadeInTimer = window.setTimeout(() => {
+      // Fade-in
+      await wait(BUBBLE_FADE_DURATION);
       if (cancelled) return;
       setBubbleVisible(true);
 
-      const total = currentThought.length;
-      let charIdx = 0;
-
-      const scheduleAdvance = () => {
-        if (info.thoughts.length <= 1) return;
-        advanceTimer = window.setTimeout(() => {
-          if (cancelled) return;
-          setCurrentIndex((prev) => (prev + 1) % info.thoughts.length);
-        }, POST_TYPE_HOLD_MS);
-      };
-
-      if (total === 0) {
-        scheduleAdvance();
-        return;
+      // Typewriter
+      const text = currentThought;
+      for (let i = 1; i <= text.length; i++) {
+        if (cancelled) return;
+        setTypedText(text.slice(0, i));
+        await wait(TYPE_INTERVAL_MS);
       }
 
-      typingTimer = window.setInterval(() => {
-        if (cancelled) return;
-        charIdx += 1;
-        setTypedText(currentThought.slice(0, charIdx));
-        if (charIdx >= total) {
-          if (typingTimer) window.clearInterval(typingTimer);
-          scheduleAdvance();
-        }
-      }, TYPE_INTERVAL_MS);
-    }, BUBBLE_FADE_DURATION);
+      // Hold the finished bubble for a random 5–10s.
+      await wait(randomMs(HOLD_MS_MIN, HOLD_MS_MAX));
+      if (cancelled) return;
+
+      // Single thought ⇒ leave the bubble up; with only one line to show
+      // there's nothing to advance to and hiding it would just waste the
+      // viewer's chance to read it.
+      if (info.thoughts.length <= 1) return;
+
+      // Fade-out, then a 5–10s cooldown with the bubble fully gone, then
+      // advance the index — re-triggers this effect via the dep array.
+      setBubbleVisible(false);
+      await wait(BUBBLE_FADE_DURATION);
+      if (cancelled) return;
+
+      await wait(randomMs(GAP_MS_MIN, GAP_MS_MAX));
+      if (cancelled) return;
+
+      setCurrentIndex((prev) => (prev + 1) % info.thoughts.length);
+    };
+
+    void run();
 
     return () => {
       cancelled = true;
-      window.clearTimeout(resetTimer);
-      window.clearTimeout(fadeInTimer);
-      if (typingTimer) window.clearInterval(typingTimer);
-      if (advanceTimer) window.clearTimeout(advanceTimer);
+      for (const t of timers) window.clearTimeout(t);
     };
-  }, [currentThought, info.thoughts.length]);
+  }, [hasStartedUp, currentThought, info.thoughts.length]);
 
   // Sprite anchor = seat center + per-character offset + per-scene offset
   const centerX = seat.x + seat.width / 2 + sprite.offsetX;
