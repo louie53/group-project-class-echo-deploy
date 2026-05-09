@@ -249,7 +249,9 @@ const SeatCharacterView: React.FC<{
                 {info.nickname}
               </span>
             </div>
-            <p className="text-[9px] text-gray-500 m-0 truncate leading-tight">{info.major}</p>
+            {info.major ? (
+              <p className="text-[9px] text-gray-500 m-0 truncate leading-tight">{info.major}</p>
+            ) : null}
             <p
               className="text-[10px] text-gray-700 m-0 mt-0.5 leading-tight"
               style={{

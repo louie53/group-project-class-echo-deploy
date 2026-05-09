@@ -76,7 +76,7 @@ const memberToSeated = (
     seatId: member.seatId,
     sprite,
     info: {
-      nickname: profile?.name || 'Anon',
+      nickname: profile?.name || 'Anonymous',
       nationality: nationalityDisplay,
       major: profile?.major ?? '',
       thoughts: buildThoughts(member.status),

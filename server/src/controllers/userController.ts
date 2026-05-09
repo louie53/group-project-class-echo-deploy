@@ -94,14 +94,26 @@ export const getUsersByIds = async (
     // Project to the room-rendering shape. Mirrors the precedence the old
     // Member.profile snapshot used (profile.* preferred over legacy top-level
     // fields). `||` so empty strings fall through.
+    //
+    // Privacy filter: when a *Visible flag is explicitly false, the field is
+    // returned as an empty string regardless of the underlying value. The
+    // strict `=== false` check preserves the default-visible behavior for
+    // legacy users whose privacy sub-document predates the field.
     const data: RoomUserView[] = users.map((u) => {
       const profile = u.profile;
+      const privacy = profile?.privacy;
       return {
         _id: u._id.toString(),
-        name: profile?.displayName || u.name || 'Anonymous',
+        name:
+          privacy?.nicknameVisible === false
+            ? ''
+            : profile?.displayName || u.name || 'Anonymous',
         avatar: u.avatar ?? '',
-        nationality: profile?.countryCode || u.nationality || '',
-        major: profile?.major || u.major || '',
+        nationality:
+          privacy?.nationalityVisible === false
+            ? ''
+            : profile?.countryCode || u.nationality || '',
+        major: privacy?.majorVisible === false ? '' : profile?.major || u.major || '',
         roomAvatarUrl: profile?.classroomAvatar || u.roomAvatarUrl || DEFAULT_ROOM_AVATAR_ID,
       };
     });

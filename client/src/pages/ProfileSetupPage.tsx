@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Select, { type SingleValue } from 'react-select';
 import countryList from 'react-select-country-list';
 import ReactCountryFlag from 'react-country-flag';
+import { toast } from 'sonner';
 import './ProfileSetupPage.css';
 import {
   CHARACTER_SPRITES,
@@ -72,6 +73,14 @@ const DEFAULT_PROFILE: Required<EditableProfile> = {
   countryCode: 'KR',
 };
 
+// Display labels used by the empty-value toast on auto-save.
+const FIELD_LABELS: Record<keyof EditableProfile, string> = {
+  displayName: 'Nickname',
+  countryCode: 'Nationality',
+  major: 'Major',
+  studyYear: 'Study Year',
+};
+
 const DEFAULT_PRIVACY = {
   nicknameVisible: true,
   nationalityVisible: true,
@@ -109,7 +118,6 @@ export default function ProfileSetupPage() {
   const [editingField, setEditingField] = useState<keyof EditableProfile | null>(null);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isUpdatingPrivacy, setIsUpdatingPrivacy] = useState(false);
-  const [profileFeedback, setProfileFeedback] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [dashboard, setDashboard] = useState<ProfileDashboard | null>(null);
   const [isDashboardLoading, setIsDashboardLoading] = useState(true);
@@ -160,11 +168,21 @@ export default function ProfileSetupPage() {
 
   useEffect(() => {
     // Rehydrate local form/toggle state whenever auth user snapshot changes.
-    setEditableProfile(toEditableProfile(user));
+    // Preserve the field currently being edited so a parallel PATCH on a
+    // sibling field doesn't wipe the user's in-progress typing.
+    setEditableProfile((current) => {
+      const fromUser = toEditableProfile(user);
+      return editingField === null
+        ? fromUser
+        : { ...fromUser, [editingField]: current[editingField] };
+    });
     setVisibility(toVisibilityState(user?.profile));
     setSelectedClassroomAvatar(
       user?.profile?.classroomAvatar ?? user?.roomAvatarUrl ?? DEFAULT_CHARACTER_ID
     );
+    // editingField intentionally omitted: we only want to rehydrate when the
+    // server snapshot changes, not on every edit-state transition.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   const toggleVisibility = async (key: VisibilityKey) => {
@@ -196,8 +214,6 @@ export default function ProfileSetupPage() {
 
   const saveProfile = async () => {
     setIsSavingProfile(true);
-    setProfileFeedback(null);
-    setProfileError(null);
 
     try {
       // Save only editable profile fields; auth/provider fields stay server-managed.
@@ -210,11 +226,50 @@ export default function ProfileSetupPage() {
         },
       });
       setEditingField(null);
-      setProfileFeedback('Profile saved.');
+      toast.success('Profile updated');
     } catch {
-      setProfileError('Unable to save profile changes right now. Please try again.');
+      toast.error('Could not save profile');
     } finally {
       setIsSavingProfile(false);
+    }
+  };
+
+  // Auto-save a single field when its editor blurs. Keeps the existing
+  // single-edit-at-a-time invariant (one editingField) while letting users
+  // commit changes without clicking Save Changes.
+  const handleFieldBlur = async (field: keyof EditableProfile) => {
+    const localValue = editableProfile[field];
+    const serverValue = toEditableProfile(user)[field];
+    const trimmed = typeof localValue === 'string' ? localValue.trim() : localValue;
+
+    // Empty -> reject and revert to server snapshot.
+    if (trimmed === '') {
+      setEditableProfile((current) => ({ ...current, [field]: serverValue }));
+      setEditingField(null);
+      toast.error(`${FIELD_LABELS[field]} cannot be empty`);
+      return;
+    }
+
+    // Unchanged -> just leave edit mode (normalize whitespace silently).
+    if (trimmed === serverValue) {
+      if (trimmed !== localValue) {
+        setEditableProfile((current) => ({ ...current, [field]: trimmed }));
+      }
+      setEditingField(null);
+      return;
+    }
+
+    // Changed and valid -> PATCH only this field.
+    setEditingField(null);
+    if (trimmed !== localValue) {
+      setEditableProfile((current) => ({ ...current, [field]: trimmed }));
+    }
+    try {
+      await updateProfile({ profile: { [field]: trimmed } });
+      toast.success('Profile updated');
+    } catch {
+      setEditableProfile((current) => ({ ...current, [field]: serverValue }));
+      toast.error('Could not save profile');
     }
   };
 
@@ -270,6 +325,7 @@ export default function ProfileSetupPage() {
               onFieldChange={(field, value) =>
                 setEditableProfile((current) => ({ ...current, [field]: value }))
               }
+              onFieldBlur={handleFieldBlur}
               onSaveChanges={saveProfile}
             />
             <PrivacyCard
@@ -307,9 +363,6 @@ export default function ProfileSetupPage() {
         ) : null}
         {dashboardError ? (
           <p className="profile-status profile-status-error">{dashboardError}</p>
-        ) : null}
-        {profileFeedback ? (
-          <p className="profile-status profile-status-success">{profileFeedback}</p>
         ) : null}
 
         <footer className="footer-message">
@@ -446,6 +499,7 @@ function EditProfileCard({
   countryOptions,
   onEditField,
   onFieldChange,
+  onFieldBlur,
   onSaveChanges,
 }: {
   editableProfile: EditableProfile;
@@ -454,6 +508,7 @@ function EditProfileCard({
   countryOptions: CountryOption[];
   onEditField: (field: keyof EditableProfile | null) => void;
   onFieldChange: (field: keyof EditableProfile, value: string) => void;
+  onFieldBlur: (field: keyof EditableProfile) => Promise<void>;
   onSaveChanges: () => Promise<void>;
 }) {
   const selectedCountry =
@@ -469,7 +524,7 @@ function EditProfileCard({
           value={editableProfile.displayName}
           isEditing={editingField === 'displayName'}
           onEditToggle={() => onEditField('displayName')}
-          onFinishEdit={() => onEditField(null)}
+          onFinishEdit={() => void onFieldBlur('displayName')}
           onChange={(next) => onFieldChange('displayName', next)}
         />
         <EditableCountryRow
@@ -478,7 +533,7 @@ function EditProfileCard({
           countryOptions={countryOptions}
           isEditing={editingField === 'countryCode'}
           onEditToggle={() => onEditField('countryCode')}
-          onFinishEdit={() => onEditField(null)}
+          onFinishEdit={() => void onFieldBlur('countryCode')}
           onChange={(nextOption) => onFieldChange('countryCode', nextOption?.value ?? '')}
         />
         <EditableTextRow
@@ -486,7 +541,7 @@ function EditProfileCard({
           value={editableProfile.major}
           isEditing={editingField === 'major'}
           onEditToggle={() => onEditField('major')}
-          onFinishEdit={() => onEditField(null)}
+          onFinishEdit={() => void onFieldBlur('major')}
           onChange={(next) => onFieldChange('major', next)}
         />
         <EditableTextRow
@@ -494,7 +549,7 @@ function EditProfileCard({
           value={editableProfile.studyYear}
           isEditing={editingField === 'studyYear'}
           onEditToggle={() => onEditField('studyYear')}
-          onFinishEdit={() => onEditField(null)}
+          onFinishEdit={() => void onFieldBlur('studyYear')}
           onChange={(next) => onFieldChange('studyYear', next)}
         />
       </div>
@@ -529,8 +584,8 @@ function EditableTextRow({
   return (
     <div
       className={`editable-row ${isEditing ? 'is-editing' : ''}`}
-      onDoubleClick={onEditToggle}
-      title="Double-click to edit"
+      onClick={isEditing ? undefined : onEditToggle}
+      title={isEditing ? '' : 'Click to edit'}
     >
       <span>{label}</span>
       {isEditing ? (
@@ -540,6 +595,14 @@ function EditableTextRow({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onBlur={onFinishEdit}
+          onKeyDown={(event) => {
+            // Enter commits via the same blur->save path; Escape would belong
+            // to a future cancel flow but isn't wired up yet.
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              event.currentTarget.blur();
+            }
+          }}
           aria-label={label}
         />
       ) : (
@@ -569,8 +632,8 @@ function EditableCountryRow({
   return (
     <div
       className={`editable-row ${isEditing ? 'is-editing' : ''}`}
-      onDoubleClick={onEditToggle}
-      title="Double-click to edit"
+      onClick={isEditing ? undefined : onEditToggle}
+      title={isEditing ? '' : 'Click to edit'}
     >
       <span>{label}</span>
       {isEditing ? (
@@ -634,7 +697,7 @@ function PrivacyCard({
           onClick={() => void onToggleVisibility('nationality')}
         />
         <ToggleRow
-          label="Show Major / Field"
+          label="Show Major"
           checked={visibility.major}
           disabled={isUpdating}
           onClick={() => void onToggleVisibility('major')}
