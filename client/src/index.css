@@ -1110,113 +1110,134 @@
   }
 }
 
-/* ── Campus idle Overview card ────────────────────────────────────────────
-   Passive card pinned below each building that currently has live presence.
-   Lives inside .campus-map-inner so it pans/zooms with the map.
-   Width is in px on purpose — cards keep human-readable size at scale 1
-   and scale with the map at higher zooms (which is fine, since zooming
-   counts as activity and overview hides anyway). */
-.campus-overview-card {
+/* ── Campus idle Overview thought bubble ──────────────────────────────────
+   One bubble per building, anchored just below the building hot-zone.
+   Lives inside .campus-map-inner so it pans/zooms with the map. Style
+   mirrors the FocusRoom NPC speech bubble (white card with subtle border,
+   tail pointing up at the building). */
+.campus-thought-bubble {
   position: absolute;
-  width: 240px;
+  width: 250px;
   transform: translateX(-50%);
   z-index: 40;
   pointer-events: auto;
   cursor: pointer;
-  background: var(--bg);
-  border: 3px solid var(--border);
-  border-radius: 6px;
-  box-shadow: 3px 3px 0 var(--shadow);
-  overflow: hidden;
-  opacity: 0.96;
-  animation: overview-card-in 0.25s ease-out both;
+  /* Visibility is driven by inline `opacity` from the cycle state machine.
+     Transition gives the fade-in/out look between bubbles. */
+  transition: opacity 0.4s ease-in-out;
 }
 
-@keyframes overview-card-in {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-4px);
-  }
-  to {
-    opacity: 0.96;
-    transform: translateX(-50%) translateY(0);
-  }
+.campus-thought-bubble-tail {
+  position: absolute;
+  left: 50%;
+  top: -7px;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-bottom: 7px solid #ffffff;
+  /* Match the inner card's border tint so the tail looks part of the
+     same shape rather than a sticker on top. */
+  filter: drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.08));
 }
 
-.campus-overview-card:hover {
-  opacity: 1;
-  box-shadow: 4px 4px 0 var(--shadow);
-}
-
-.campus-overview-header {
+.campus-thought-bubble-inner {
   display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.55rem;
-  background: var(--bubble-color, #6366f1);
-  border-bottom: 2px solid var(--border);
-  color: #fff;
-  font-family: 'Press Start 2P', monospace;
-  font-size: 0.55rem;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding: 0.45rem 0.55rem;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(2px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
-.campus-overview-icon {
-  font-size: 0.85rem;
-  line-height: 1;
+.campus-thought-bubble-avatar {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+  align-self: center;
 }
 
-.campus-overview-name {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.campus-overview-slots {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.4rem;
-  padding: 0.5rem 0.5rem 0.55rem;
-}
-
-.campus-overview-slot {
+.campus-thought-bubble-text {
   display: flex;
   flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1;
+  font-family: 'Inter', sans-serif;
+  line-height: 1.25;
+}
+
+.campus-thought-bubble-name-row {
+  display: flex;
   align-items: center;
   gap: 0.25rem;
   min-width: 0;
 }
 
-.campus-overview-avatar {
-  width: 40px;
-  height: 40px;
-  object-fit: contain;
-  image-rendering: pixelated;
-  background: rgba(180, 120, 40, 0.08);
-  border: 1.5px solid var(--border);
-  border-radius: 4px;
-  flex-shrink: 0;
+.campus-thought-bubble-flag {
+  font-size: 0.7rem;
+  line-height: 1;
 }
 
-.campus-overview-text {
-  width: 100%;
-  font-family: 'Inter', sans-serif;
+.campus-thought-bubble-name {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #1f2937;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.campus-thought-bubble-major {
   font-size: 0.6rem;
-  line-height: 1.25;
-  text-align: center;
-  color: var(--text);
+  color: #6b7280;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.campus-thought-bubble-room {
+  font-size: 0.55rem;
+  color: #9ca3af;
+  font-family: 'Press Start 2P', monospace;
+  letter-spacing: 0.02em;
+}
+
+.campus-thought-bubble-thought {
+  font-size: 0.65rem;
+  color: #374151;
+  margin-top: 0.1rem;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   word-break: break-word;
+  min-height: 1.25em;
 }
 
-.campus-overview-text--fallback {
-  color: rgba(0, 0, 0, 0.45);
-  font-style: italic;
+.campus-thought-bubble-caret {
+  display: inline-block;
+  width: 0;
+  height: 0.85em;
+  margin-left: 1px;
+  border-right: 1px solid currentColor;
+  vertical-align: text-bottom;
+  animation: campus-thought-bubble-caret-blink 0.7s step-end infinite;
 }
 
-.campus-overview-text--goal {
-  color: rgba(0, 0, 0, 0.7);
+@keyframes campus-thought-bubble-caret-blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  50.01%,
+  100% {
+    opacity: 0;
+  }
 }

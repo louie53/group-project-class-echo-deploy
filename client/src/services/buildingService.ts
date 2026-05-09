@@ -76,6 +76,12 @@ export interface OverviewMember {
   userId: string;
   /** Character sprite id (e.g. "character_1"); resolve via findCharacterSprite. */
   roomAvatarUrl: string;
+  /** Empty string ⇒ hidden by privacy or unset; UI suppresses the line. */
+  name: string;
+  /** ISO 3166-1 alpha-2 country code; '' = hidden/unset. */
+  nationality: string;
+  major: string;
+  classroomName: string;
   display: { kind: 'thought' | 'goal' | 'fallback'; text: string };
   lastThoughtAt: number | null;
 }

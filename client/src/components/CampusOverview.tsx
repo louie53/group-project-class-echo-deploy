@@ -1,7 +1,7 @@
 import { useCampusOverview } from '../hooks/useCampusOverview';
 import type { Building } from '../types';
 
-import BuildingOverviewCard from './BuildingOverviewCard';
+import BuildingThoughtBubble from './BuildingThoughtBubble';
 
 interface CampusOverviewProps {
   buildings: Building[];
@@ -13,13 +13,14 @@ interface CampusOverviewProps {
 }
 
 /**
- * Renders one passive overview card next to every building that currently
- * has live presence inside it. Mounted as a sibling of the building
- * hot-zones inside the scaled inner map layer, so cards translate/scale
- * together with the campus art.
+ * Renders one thought bubble next to every building that currently has
+ * live presence inside it. Mounted as a sibling of the building hot-zones
+ * inside the scaled inner map layer, so bubbles translate/scale together
+ * with the campus art. Each bubble cycles through its own occupant queue
+ * with independent timing.
  */
 export default function CampusOverview({ buildings, hidden, onCardClick }: CampusOverviewProps) {
-  const { buildings: overviewBuildings, batchIndex } = useCampusOverview(!hidden);
+  const { buildings: overviewBuildings } = useCampusOverview(!hidden);
 
   if (hidden) return null;
 
@@ -31,11 +32,10 @@ export default function CampusOverview({ buildings, hidden, onCardClick }: Campu
         const building = buildingMap.get(entry.buildingId);
         if (!building || entry.members.length === 0) return null;
         return (
-          <BuildingOverviewCard
+          <BuildingThoughtBubble
             key={entry.buildingId}
             building={building}
             members={entry.members}
-            batchIndex={batchIndex}
             onClick={onCardClick}
           />
         );

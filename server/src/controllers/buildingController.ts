@@ -101,12 +101,23 @@ export const searchGlobalClassrooms = async (
   }
 };
 
-// @desc    Live presence + thoughts for the Campus idle Overview card. For
-//          every building that currently has at least one user sitting in
-//          one of its classrooms, returns up to all of those users along
-//          with one short line of text (a random thought, the goal, or
-//          "Studying" as fallback). Empty buildings are omitted entirely;
-//          the client paginates 3-at-a-time.
+interface OverviewProfile {
+  /** Empty string ⇒ field hidden by privacy or not set; client suppresses
+   *  the line entirely instead of showing a blank. */
+  name: string;
+  nationality: string;
+  major: string;
+  roomAvatarUrl: string;
+}
+
+// @desc    Live presence + thoughts for the Campus idle Overview bubble.
+//          For every building that currently has at least one user sitting
+//          in one of its classrooms, returns the in-room members enriched
+//          with privacy-filtered name / nationality / major + classroom
+//          name. Each member also carries a single short line of text
+//          (random thought, goal, or "Studying" fallback). Empty buildings
+//          are omitted; the client cycles members one-at-a-time per
+//          building with a typewriter effect.
 // @route   GET /api/buildings/overview
 export const getBuildingsOverview = async (
   _req: Request,
@@ -120,21 +131,27 @@ export const getBuildingsOverview = async (
       return;
     }
 
-    // Resolve classroomId → buildingId. Bad/stale ids in memory just get
-    // dropped (the user is rendered nowhere); this can happen if a
-    // classroom was deleted while someone was still seated.
+    // Resolve classroomId → { buildingId, classroomName }. Bad/stale ids
+    // in memory just get dropped (the user is rendered nowhere); this can
+    // happen if a classroom was deleted while someone was still seated.
     const classroomIds = Array.from(classroomMap.keys());
     const classrooms = await Classroom.find({ _id: { $in: classroomIds } })
-      .select('_id building')
+      .select('_id name building')
       .lean();
     const classroomToBuilding = new Map<string, string>();
+    const classroomToName = new Map<string, string>();
     for (const c of classrooms) {
-      classroomToBuilding.set(c._id.toString(), c.building.toString());
+      const id = c._id.toString();
+      classroomToBuilding.set(id, c.building.toString());
+      classroomToName.set(id, c.name);
     }
 
-    // Group members by buildingId.
+    // Group members by buildingId. Classroom is preserved per-member so
+    // the client can show "302-105" alongside the name.
     interface RawMember {
       userId: string;
+      classroomId: string;
+      classroomName: string;
       goal: string;
       thoughts: string[];
       lastThoughtAt: number | null;
@@ -143,10 +160,13 @@ export const getBuildingsOverview = async (
     for (const [classroomId, members] of classroomMap) {
       const buildingId = classroomToBuilding.get(classroomId);
       if (!buildingId) continue;
+      const classroomName = classroomToName.get(classroomId) ?? '';
       const list = byBuilding.get(buildingId) ?? [];
       for (const m of members) {
         list.push({
           userId: m.userId,
+          classroomId,
+          classroomName,
           goal: m.status.goal,
           thoughts: m.status.thoughts,
           lastThoughtAt: m.status.lastThoughtAt,
@@ -160,8 +180,10 @@ export const getBuildingsOverview = async (
       return;
     }
 
-    // Batch-fetch profiles to resolve roomAvatarUrl (profile.classroomAvatar
-    // overrides legacy top-level roomAvatarUrl, mirroring userController).
+    // Batch-fetch profiles. Apply the same privacy precedence userController
+    // uses (profile.* preferred over legacy top-level fields), and the same
+    // privacy.*Visible === false ⇒ '' suppression, so the bubble can drop
+    // any line whose value comes back empty.
     const allUserIds = new Set<string>();
     for (const list of byBuilding.values()) for (const m of list) allUserIds.add(m.userId);
     // Mock userIds (`mockup-...`) aren't valid ObjectIds — passing them to
@@ -169,25 +191,41 @@ export const getBuildingsOverview = async (
     // only; mocks resolve via the mockProfile fallback below.
     const realUserIds = Array.from(allUserIds).filter((id) => mongoose.isValidObjectId(id));
     const users = await User.find({ _id: { $in: realUserIds } })
-      .select('roomAvatarUrl profile')
+      .select('name avatar nationality major roomAvatarUrl profile')
       .lean();
-    const avatarById = new Map<string, string>();
+    const profileById = new Map<string, OverviewProfile>();
     for (const u of users) {
       const id = (u._id as mongoose.Types.ObjectId).toString();
-      const profileAvatar = u.profile?.classroomAvatar;
-      avatarById.set(id, profileAvatar || u.roomAvatarUrl || DEFAULT_ROOM_AVATAR_ID);
+      const profile = u.profile;
+      const privacy = profile?.privacy;
+      profileById.set(id, {
+        name:
+          privacy?.nicknameVisible === false ? '' : profile?.displayName || u.name || 'Anonymous',
+        nationality:
+          privacy?.nationalityVisible === false ? '' : profile?.countryCode || u.nationality || '',
+        major: privacy?.majorVisible === false ? '' : profile?.major || u.major || '',
+        roomAvatarUrl: profile?.classroomAvatar || u.roomAvatarUrl || DEFAULT_ROOM_AVATAR_ID,
+      });
     }
-    // Mock-factory members never reach the User collection; fill their
-    // avatars from the in-memory mock profile map instead.
+    // Mock-factory members never reach the User collection; fill from the
+    // in-memory mock profile map. Mocks have no privacy concept, so all
+    // fields render as-is.
     for (const userId of allUserIds) {
-      if (avatarById.has(userId)) continue;
+      if (profileById.has(userId)) continue;
       const mock = getMockProfile(userId);
-      if (mock) avatarById.set(userId, mock.roomAvatarUrl);
+      if (mock) {
+        profileById.set(userId, {
+          name: mock.name,
+          nationality: mock.nationality,
+          major: mock.major,
+          roomAvatarUrl: mock.roomAvatarUrl,
+        });
+      }
     }
 
-    // Pick display text per member: random thought if any, else goal, else
-    // fallback. The random branch is rolled fresh each request — over
-    // 10s polls the user sees thought/goal mix without bias.
+    // Pick display text per member: random thought if any, else goal,
+    // else fallback. Rolled fresh each request — over multiple polls the
+    // viewer sees thought/goal mix without bias.
     const buildings = Array.from(byBuilding.entries()).map(([buildingId, list]) => {
       // Sort by lastThoughtAt desc; nulls last.
       const sorted = [...list].sort((a, b) => {
@@ -210,9 +248,14 @@ export const getBuildingsOverview = async (
           kind = 'fallback';
           text = OVERVIEW_FALLBACK_TEXT;
         }
+        const profile = profileById.get(m.userId);
         return {
           userId: m.userId,
-          roomAvatarUrl: avatarById.get(m.userId) ?? DEFAULT_ROOM_AVATAR_ID,
+          name: profile?.name ?? '',
+          nationality: profile?.nationality ?? '',
+          major: profile?.major ?? '',
+          classroomName: m.classroomName,
+          roomAvatarUrl: profile?.roomAvatarUrl ?? DEFAULT_ROOM_AVATAR_ID,
           display: { kind, text },
           lastThoughtAt: m.lastThoughtAt,
         };
