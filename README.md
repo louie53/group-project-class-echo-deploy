@@ -8,6 +8,10 @@ Welcome to the Class Echo project repository. This document outlines the project
 - [Node.js](https://nodejs.org/) (v18 or higher recommended)
 - [npm](https://www.npmjs.com/)
 
+### Deployment
+
+A comprehensive guide for deploying both the Frontend (AWS Amplify) and Backend (AWS EC2 & Docker) can be found in the [DEPLOYMENT.md](./DEPLOYMENT.md) file.
+
 ### Installation & Execution
 
 1. **Install dependencies:**
