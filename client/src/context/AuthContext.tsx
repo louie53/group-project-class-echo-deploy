@@ -12,7 +12,7 @@ import {
   verifyEmailAuth as verifyEmailAuthRequest,
 } from '../services/authService';
 import { logger } from '../utils/logger';
-import type { User, UserProfile } from '../types';
+import type { StartEmailAuthResponse, User, UserProfile } from '../types';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -47,9 +47,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(authPayload.user);
   };
 
-  const startEmailAuth = async (email: string) => {
-    await startEmailAuthRequest(email);
-  };
+  const startEmailAuth = async (email: string): Promise<StartEmailAuthResponse> =>
+    startEmailAuthRequest(email);
 
   const verifyEmailAuth = async (email: string, code: string) => {
     const authPayload = await verifyEmailAuthRequest(email, code);

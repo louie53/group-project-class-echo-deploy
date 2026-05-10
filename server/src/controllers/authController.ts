@@ -198,6 +198,7 @@ export const startEmailAuth = async (
       data: {
         email: normalizeEmail(email),
         expiresAt: expiresAt.toISOString(),
+        message: "We've sent a verification code if the email is valid.",
       },
     });
   } catch (error) {
@@ -243,6 +244,18 @@ export const verifyEmailAuth = async (
     });
   } catch (error) {
     logger.error('authController -> verifyEmailAuth', 'Failed to verify email auth', error);
+
+    if (
+      error instanceof AppError &&
+      [
+        'No active code found for this email. Request a new code.',
+        'This code has expired. Request a new code.',
+        'Invalid verification code.',
+      ].includes(error.message)
+    ) {
+      return next(new AppError('Invalid or expired code.', error.statusCode));
+    }
+
     next(error);
   }
 };
