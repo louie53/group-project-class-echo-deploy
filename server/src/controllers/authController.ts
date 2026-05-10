@@ -247,7 +247,11 @@ export const verifyEmailAuth = async (
 
     if (
       error instanceof AppError &&
-      ['No active code found for this email. Request a new code.', 'This code has expired. Request a new code.', 'Invalid verification code.'].includes(error.message)
+      [
+        'No active code found for this email. Request a new code.',
+        'This code has expired. Request a new code.',
+        'Invalid verification code.',
+      ].includes(error.message)
     ) {
       return next(new AppError('Invalid or expired code.', error.statusCode));
     }

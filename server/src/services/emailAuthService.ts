@@ -67,9 +67,13 @@ export const issueEmailOtp = async (email: string): Promise<{ expiresAt: Date }>
     throw error;
   }
 
-  logger.info('emailAuthService -> issueEmailOtp', `Verification email sent to ${normalizedEmail}`, {
-    expiresAt: expiresAt.toISOString(),
-  });
+  logger.info(
+    'emailAuthService -> issueEmailOtp',
+    `Verification email sent to ${normalizedEmail}`,
+    {
+      expiresAt: expiresAt.toISOString(),
+    }
+  );
 
   return { expiresAt };
 };
