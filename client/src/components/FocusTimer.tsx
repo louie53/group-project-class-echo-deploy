@@ -7,6 +7,11 @@ import {
   type ClientCloseStatus,
 } from '../services/focusHistoryClient';
 import '../styles/stardew.css';
+import focusBtnImg from '../assets/ui/Focus.png';
+import breakBtnImg from '../assets/ui/Break.png';
+import startBtnImg from '../assets/ui/Start.png';
+import pauseBtnImg from '../assets/ui/Pause.png';
+import resetBtnImg from '../assets/ui/Reset.png';
 
 // Two short pixel-style beeps via the Web Audio API. Avoids shipping an
 // audio file for a one-off sound. Wrapped in try/catch so a blocked
@@ -476,7 +481,7 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
             style={isRunning ? { cursor: 'not-allowed' } : undefined}
             title={isRunning ? 'Pause first to switch mode' : 'Focus mode'}
           >
-            <img className="sdv-btn-img" src="/Focus.png" alt="Focus" />
+            <img className="sdv-btn-img" src={focusBtnImg} alt="Focus" />
           </button>
           <button
             className={`sdv-mode-btn${mode === 'break' ? ' sdv-mode-active' : ' sdv-mode-dimmed'}`}
@@ -484,7 +489,7 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
             style={isRunning ? { cursor: 'not-allowed' } : undefined}
             title={isRunning ? 'Pause first to switch mode' : 'Break mode'}
           >
-            <img className="sdv-btn-img" src="/Break.png" alt="Break" />
+            <img className="sdv-btn-img" src={breakBtnImg} alt="Break" />
           </button>
         </div>
 
@@ -499,14 +504,14 @@ const FocusTimer = ({ classroomId, onStart, onTimerStart }: FocusTimerProps) => 
           >
             <img
               className="sdv-btn-img"
-              src={isRunning ? '/Pause.png' : '/Start.png'}
+              src={isRunning ? pauseBtnImg : startBtnImg}
               alt={isRunning ? 'Pause' : 'Start'}
             />
           </button>
           <button className="sdv-btn" onClick={handleStop} title="Stop">
             {/* Image asset still named Reset.png — keeping the file name
                 stable since the icon glyph itself works either way. */}
-            <img className="sdv-btn-img" src="/Reset.png" alt="Stop" />
+            <img className="sdv-btn-img" src={resetBtnImg} alt="Stop" />
           </button>
         </div>
 

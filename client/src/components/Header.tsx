@@ -6,6 +6,7 @@ import { Home, GraduationCap, User, LogOut } from './icons/PixelIcons';
 
 import { useAuth } from '../hooks/useAuth';
 import { useCurrentRoom } from '../hooks/useCurrentRoom';
+import logoImg from '../assets/ui/logo.png';
 
 interface HeaderProps {
   slot?: ReactNode | null;
@@ -186,7 +187,7 @@ const Header: React.FC<HeaderProps> = ({ slot, transparent = false, compact = fa
     >
       <div ref={brandRef} className={`flex items-center ${brandGap} shrink-0`}>
         <img
-          src="/logo.png"
+          src={logoImg}
           alt="Rush Hours"
           width={brandIconSize}
           height={brandIconSize}

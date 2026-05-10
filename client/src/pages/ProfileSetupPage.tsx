@@ -21,6 +21,38 @@ import type {
   User,
   UserProfile,
 } from '../types';
+import campusBanner from '../assets/icons/campus-banner.png';
+import levelTomato from '../assets/icons/level_tomato.png';
+import graduationCap from '../assets/icons/graduation-cap.png';
+import academicShield from '../assets/icons/academic_shield.png';
+import openBook from '../assets/icons/open_book.png';
+import clockIcon from '../assets/icons/clock.png';
+import coffee from '../assets/icons/coffee.png';
+import flame from '../assets/icons/flame.png';
+import clipboard from '../assets/icons/clipboard.png';
+import pencil from '../assets/icons/pencil.png';
+import lock from '../assets/icons/lock.png';
+import eye from '../assets/icons/eye.png';
+import calendar from '../assets/icons/calendar.png';
+import barChart from '../assets/icons/bar_chart.png';
+import nightMoon from '../assets/icons/night_moon.png';
+import trophy from '../assets/icons/trophy.png';
+import achievementBookworm from '../assets/icons/achievement-bookworm.png';
+import achievementEarlyBird from '../assets/icons/achievement-early-bird.png';
+import achievementDeepFocus from '../assets/icons/achievement-deep-focus.png';
+import achievementConsistent from '../assets/icons/achievement-consistent-learner.png';
+
+// Bulk-import the avatar PNGs (0..10) so Vite fingerprints them. We only
+// expose 1..10 in the picker today; 0.png isn't surfaced.
+const avatarModules = import.meta.glob<string>('../assets/avatars/*.png', {
+  eager: true,
+  import: 'default',
+});
+const avatarUrl = (n: number): string => {
+  const url = avatarModules[`../assets/avatars/${n}.png`];
+  if (!url) throw new Error(`Missing avatar asset: ${n}.png`);
+  return url;
+};
 
 type VisibilityKey = 'nickname' | 'nationality' | 'major';
 
@@ -36,34 +68,31 @@ type EditableProfile = {
   countryCode: string;
 };
 
-const PREDEFINED_PROFILE_AVATARS = Array.from(
-  { length: 10 },
-  (_, index) => `/images/profileAvatar/${index + 1}.png`
-);
+const PREDEFINED_PROFILE_AVATARS = Array.from({ length: 10 }, (_, index) => avatarUrl(index + 1));
 const HEADER_AVATAR_FALLBACK = PREDEFINED_PROFILE_AVATARS[0];
 
 const IMG = {
-  campusBanner: '/images/placeholders/campus-banner.png',
-  apple: '/images/placeholders/level_tomato.png',
-  graduationCap: '/images/placeholders/graduation-cap.png',
-  academicShield: '/images/placeholders/academic_shield.png',
-  openBook: '/images/placeholders/open_book.png',
-  clock: '/images/placeholders/clock.png',
-  coffee: '/images/placeholders/coffee.png',
-  flame: '/images/placeholders/flame.png',
-  clipboard: '/images/placeholders/clipboard.png',
-  pencil: '/images/placeholders/pencil.png',
-  lock: '/images/placeholders/lock.png',
-  eye: '/images/placeholders/eye.png',
-  calendar: '/images/placeholders/calendar.png',
-  barChart: '/images/placeholders/bar_chart.png',
-  moon: '/images/placeholders/night_moon.png',
-  trophy: '/images/placeholders/trophy.png',
+  campusBanner,
+  apple: levelTomato,
+  graduationCap,
+  academicShield,
+  openBook,
+  clock: clockIcon,
+  coffee,
+  flame,
+  clipboard,
+  pencil,
+  lock,
+  eye,
+  calendar,
+  barChart,
+  moon: nightMoon,
+  trophy,
 
-  achievementBookworm: '/images/placeholders/achievement-bookworm.png',
-  achievementEarlyBird: '/images/placeholders/achievement-early-bird.png',
-  achievementDeepFocus: '/images/placeholders/achievement-deep-focus.png',
-  achievementConsistent: '/images/placeholders/achievement-consistent-learner.png',
+  achievementBookworm,
+  achievementEarlyBird,
+  achievementDeepFocus,
+  achievementConsistent,
 };
 
 const DEFAULT_PROFILE: Required<EditableProfile> = {
