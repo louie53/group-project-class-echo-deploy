@@ -8,4 +8,5 @@ export interface AuthPayload {
 export interface StartEmailAuthResponse {
   email: string;
   expiresAt: string;
+  message: string;
 }

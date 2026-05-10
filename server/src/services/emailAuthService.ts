@@ -1,4 +1,5 @@
 import AuthCode from '../models/AuthCode';
+import { sendOtpEmail } from './mailService';
 import { logger } from '../utils/logger';
 import { AppError } from '../utils/AppError';
 import { generateOtpCode, hashOtpCode, normalizeEmail } from '../utils/auth';
@@ -39,7 +40,7 @@ export const issueEmailOtp = async (email: string): Promise<{ expiresAt: Date }>
   const expiresAt = new Date(now.getTime() + ttlMinutes * 60 * 1000);
   const codeHash = hashOtpCode(normalizedEmail, code, getOtpSecret());
 
-  await AuthCode.findOneAndUpdate(
+  const authCode = await AuthCode.findOneAndUpdate(
     { email: normalizedEmail },
     {
       email: normalizedEmail,
@@ -49,14 +50,26 @@ export const issueEmailOtp = async (email: string): Promise<{ expiresAt: Date }>
       attempts: 0,
       lastSentAt: now,
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
   );
 
-  logger.info(
-    'emailAuthService -> issueEmailOtp',
-    `Login code issued for ${normalizedEmail}. Use this code in development.`,
-    { code, expiresAt: expiresAt.toISOString() }
-  );
+  try {
+    await sendOtpEmail({
+      email: normalizedEmail,
+      code,
+      expiresAt,
+    });
+  } catch (error) {
+    if (authCode?._id) {
+      await AuthCode.deleteOne({ _id: authCode._id });
+    }
+
+    throw error;
+  }
+
+  logger.info('emailAuthService -> issueEmailOtp', `Verification email sent to ${normalizedEmail}`, {
+    expiresAt: expiresAt.toISOString(),
+  });
 
   return { expiresAt };
 };

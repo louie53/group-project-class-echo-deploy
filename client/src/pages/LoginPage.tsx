@@ -2,7 +2,7 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { BookOpenText } from 'lucide-react';
 
-import loginSceneFrame from '../assets/auth/login-scene-frame.png';
+import loginSceneFrame from '../assets/auth/login-scene-image-3.png';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 import { useAuth } from '../hooks/useAuth';
 
@@ -13,6 +13,7 @@ const LoginPage: React.FC = () => {
   const [submittedEmail, setSubmittedEmail] = React.useState('');
   const [isCodeStep, setIsCodeStep] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
   if (!isLoading && isAuthenticated) {
@@ -25,10 +26,11 @@ const LoginPage: React.FC = () => {
     try {
       setIsSubmitting(true);
       setError(null);
-      await startEmailAuth(email);
+      const response = await startEmailAuth(email);
       setSubmittedEmail(email.trim().toLowerCase());
       setCode('');
       setIsCodeStep(true);
+      setStatusMessage(response.message);
     } catch (requestError) {
       if (requestError instanceof Error) {
         setError(requestError.message);
@@ -46,6 +48,7 @@ const LoginPage: React.FC = () => {
     try {
       setIsSubmitting(true);
       setError(null);
+      setStatusMessage(null);
       await verifyEmailAuth(submittedEmail, code);
     } catch (verifyError) {
       if (verifyError instanceof Error) {
@@ -125,6 +128,7 @@ const LoginPage: React.FC = () => {
                     onClick={() => {
                       setIsCodeStep(false);
                       setError(null);
+                      setStatusMessage(null);
                     }}
                     className="auth-secondary-link"
                   >
@@ -145,6 +149,7 @@ const LoginPage: React.FC = () => {
                 </>
               )}
 
+              {statusMessage && <p className="auth-status-text">{statusMessage}</p>}
               {error && <p className="auth-error-text">{error}</p>}
             </div>
           )}

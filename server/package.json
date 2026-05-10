@@ -25,6 +25,7 @@
     "express": "5.2.1",
     "mongoose": "9.3.0",
     "openai": "^6.37.0",
+    "resend": "^6.12.3",
     "socket.io": "^4.8.3"
   },
   "devDependencies": {
