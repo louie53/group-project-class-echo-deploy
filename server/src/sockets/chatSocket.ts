@@ -7,7 +7,11 @@ import { moderateMessage } from '../services/moderationService';
 import User from '../models/User';
 
 const DEFAULT_CHAT_NAME = 'Anonymous';
-const DEFAULT_CHAT_AVATAR = '/images/profileAvatar/0.png';
+// Reserved ID resolved by the client's profileAvatars module to the
+// 0.png anonymous-looking sprite. Stored as an ID rather than a URL so
+// the DB stays decoupled from frontend asset paths — see
+// client/src/constants/profileAvatars.ts.
+const DEFAULT_CHAT_AVATAR = 'avatar_0';
 
 interface ChatSocketUser {
   _id: {

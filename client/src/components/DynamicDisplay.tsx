@@ -55,8 +55,10 @@ const BUBBLE_DESIGN_WIDTH = 120;
 // Bubble hover scale multiplier
 const BUBBLE_HOVER_SCALE = 1.8;
 
-// Bubble fade in/out duration (ms) — applies to the whole white box
-const BUBBLE_FADE_DURATION = 250;
+// Bubble fade in/out duration (ms) — applies to the whole white box.
+// Also drives the matching `await wait(BUBBLE_FADE_DURATION)` step in
+// the cycle so the gap only starts after the fade actually finishes.
+const BUBBLE_FADE_DURATION = 1000;
 // Typewriter interval per character (ms) — slower feels like the character
 // is speaking word by word rather than streaming AI tokens
 const TYPE_INTERVAL_MS = 110;

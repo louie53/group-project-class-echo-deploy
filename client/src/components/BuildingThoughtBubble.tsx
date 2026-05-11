@@ -25,10 +25,12 @@ export default function BuildingThoughtBubble({
   members,
   onClick,
 }: BuildingThoughtBubbleProps) {
-  // 0–3s random offset per building so neighbouring bubbles don't blink
-  // in lockstep. Lazy init so Math.random() runs once per mount, not
-  // every render, and stays stable across re-renders.
-  const [startDelayMs] = useState(() => Math.random() * 3000);
+  // 0–5s random offset per building so neighbouring bubbles don't blink
+  // in lockstep. Wider window than the original 3s — matches the
+  // SeatCharacterView staggering range and visibly improves the
+  // "different rhythm per building" feel on first land. Lazy init so
+  // Math.random() runs once per mount.
+  const [startDelayMs] = useState(() => Math.random() * 5000);
 
   const { currentMember, typedText, isVisible } = useBuildingThoughtCycle({
     members,

@@ -63,26 +63,41 @@ export const useBuildingThoughtCycle = ({
     typedText: '',
     isVisible: false,
   });
+  // Gate state. The cycle effect early-returns until this flips true,
+  // and the startup effect owns the single setTimeout that flips it.
+  // Same pattern as DynamicDisplay's SeatCharacterView — separating the
+  // "when to begin" decision from the cycle itself keeps startup
+  // semantics clean even if the cycle ever grows new deps that re-run it.
+  const [hasStartedUp, setHasStartedUp] = useState(false);
 
-  // Latest props are kept in refs so the long-lived effect reads fresh
-  // values without re-subscribing every render. Re-subscribing would
-  // tear down all timers and restart the cycle, which would visibly
-  // glitch on each poll refresh.
+  // Latest props are kept in refs so the cycle effect reads fresh values
+  // without re-subscribing on every render. Re-subscribing would tear
+  // down all timers mid-cycle and visibly glitch on each poll refresh.
   const membersRef = useRef(members);
   membersRef.current = members;
   const speedRef = useRef(typewriterSpeedMs);
   speedRef.current = typewriterSpeedMs;
 
+  // ── Startup gate ────────────────────────────────────────────
   useEffect(() => {
-    let cancelled = false;
-    let timer: number | null = null;
+    const t = window.setTimeout(() => setHasStartedUp(true), startDelayMs);
+    return () => window.clearTimeout(t);
+  }, [startDelayMs]);
 
+  // ── Main bubble cycle ───────────────────────────────────────
+  useEffect(() => {
+    if (!hasStartedUp) return;
+
+    let cancelled = false;
+    const timers: number[] = [];
     const wait = (ms: number) =>
       new Promise<void>((resolve) => {
-        timer = window.setTimeout(() => {
-          timer = null;
+        const t = window.setTimeout(() => {
+          const idx = timers.indexOf(t);
+          if (idx >= 0) timers.splice(idx, 1);
           resolve();
         }, ms);
+        timers.push(t);
       });
 
     const typeOut = async (text: string) => {
@@ -94,9 +109,6 @@ export const useBuildingThoughtCycle = ({
     };
 
     const run = async () => {
-      await wait(startDelayMs);
-      if (cancelled) return;
-
       // Outer loop: one pass through the shuffled queue, then re-shuffle
       // and continue. Members may have changed during the pass — we always
       // shuffle whatever is in membersRef at the moment of re-shuffle.
@@ -110,7 +122,16 @@ export const useBuildingThoughtCycle = ({
         }
         for (const member of queue) {
           if (cancelled) return;
-          setSnapshot({ currentMember: member, typedText: '', isVisible: true });
+          // Two-step appearance: mount/swap the member with isVisible=false
+          // first so the bubble lands at opacity 0, then flip to true on
+          // the next frame so the CSS opacity transition actually has a
+          // starting point to animate from. Without this, the very first
+          // bubble after the startup gate pops in with no fade because
+          // the element mounts directly at opacity 1.
+          setSnapshot({ currentMember: member, typedText: '', isVisible: false });
+          await wait(30);
+          if (cancelled) return;
+          setSnapshot((prev) => ({ ...prev, isVisible: true }));
           await typeOut(member.display.text);
           if (cancelled) return;
           await wait(randomHoldMs());
@@ -125,11 +146,9 @@ export const useBuildingThoughtCycle = ({
 
     return () => {
       cancelled = true;
-      if (timer != null) window.clearTimeout(timer);
+      for (const t of timers) window.clearTimeout(t);
     };
-    // startDelayMs is captured once on mount — it's a per-building random
-    // value owned by the parent. Other timing knobs read from refs.
-  }, [startDelayMs]);
+  }, [hasStartedUp]);
 
   return snapshot;
 };

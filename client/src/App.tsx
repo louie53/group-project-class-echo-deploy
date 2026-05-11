@@ -23,18 +23,6 @@ import DevLoginPage from './pages/DevLoginPage';
 import ProfileSetupPage from './pages/ProfileSetupPage';
 import ChatSummaryPage from './pages/ChatSummaryPage';
 
-// Temporary placeholders until we create the actual pages
-const Home = () => (
-  <div>
-    <h2>Welcome Home</h2>
-    <p>This is the main dashboard.</p>
-    <br />
-    <a href="/study-room">🗺️ Open Campus Map (Select Classroom UI)</a>
-    <br />
-    <a href="/users-example">View the End-to-End Example Flow</a>
-  </div>
-);
-
 // Map layout: header floats transparently above the campus map so the full
 // background image is visible. The outlet fills the entire viewport (header
 // is positioned absolute on top of it, not flowed above).
@@ -82,7 +70,7 @@ function App() {
             <BrowserRouter>
               <Routes>
                 <Route path="/login" element={<LoginPage />} />
-                <Route path="/dev-login" element={<DevLoginPage />} />
+                {import.meta.env.DEV && <Route path="/dev-login" element={<DevLoginPage />} />}
 
                 <Route element={<ProtectedRoute />}>
                   {/* Home uses MapLayout: Header + full-height map, no padding */}
@@ -92,8 +80,9 @@ function App() {
 
                   {/* All other pages use the standard Layout */}
                   <Route path="/" element={<Layout />}>
-                    <Route path="study-room" element={<Home />} />
-                    <Route path="users-example" element={<UsersExamplePage />} />
+                    {import.meta.env.DEV && (
+                      <Route path="users-example" element={<UsersExamplePage />} />
+                    )}
                     {/* Focus-room routes don't render UI directly — the binder
                         only updates the global "active room" state. The actual
                         room UI is provided by <FocusRoomHostMount /> below,
