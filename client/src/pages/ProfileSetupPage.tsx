@@ -922,7 +922,32 @@ function StatCard({
 }
 
 function WeeklyStudyChart({ weeklyStudy }: { weeklyStudy: ProfileWeeklyStudyItem[] }) {
-  const maxValue = 8;
+  // The server emits focus/break in hours. We pick the display unit from the
+  // week's peak value: anything > 3h stays in hours; below that we switch to
+  // minutes so short sessions don't render as flat slivers near the axis.
+  const dataMaxHours = weeklyStudy.reduce((acc, item) => Math.max(acc, item.focus, item.break), 0);
+  const useMinutes = dataMaxHours <= 3;
+  const unitLabel = useMinutes ? 'min' : 'h';
+  const axisTitle = useMinutes ? 'Minutes' : 'Hours';
+  const toDisplay = (hours: number) => (useMinutes ? hours * 60 : hours);
+  const dataMax = toDisplay(dataMaxHours);
+
+  // Y-axis ceiling adapts to the live data max so bars always use the
+  // available vertical space. We keep 5 evenly-spaced tick labels by
+  // snapping niceMax to a step*4 grid; the step set differs per unit so
+  // minute ticks land on familiar boundaries (15, 30, 45, …) and hour
+  // ticks remain whole numbers.
+  const stepCandidates = useMinutes ? [5, 10, 15, 20, 30, 45] : [1, 2, 3, 4, 6, 8, 12, 24];
+  const niceStep =
+    stepCandidates.find((step) => step * 4 >= dataMax) ?? stepCandidates[stepCandidates.length - 1];
+  const niceMax = dataMax <= 0 ? stepCandidates[0] * 4 : niceStep * 4;
+  const ticks = [niceMax, (niceMax * 3) / 4, niceMax / 2, niceMax / 4, 0];
+  const formatTick = (value: number) => (Number.isInteger(value) ? `${value}` : value.toFixed(1));
+  const formatBarLabel = (hours: number) => {
+    const value = toDisplay(hours);
+    return Number.isInteger(value) ? `${value}` : value.toFixed(useMinutes ? 0 : 1);
+  };
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   return (
     <section className="weekly-card">
@@ -930,27 +955,52 @@ function WeeklyStudyChart({ weeklyStudy }: { weeklyStudy: ProfileWeeklyStudyItem
 
       <div className="chart-layout">
         <div className="y-axis">
-          <span>Hours</span>
-          <b>8</b>
-          <b>6</b>
-          <b>4</b>
-          <b>2</b>
-          <b>0</b>
+          <span>{axisTitle}</span>
+          {ticks.map((tick, index) => (
+            <b key={index}>{formatTick(tick)}</b>
+          ))}
         </div>
 
         <div className="bar-chart">
-          {weeklyStudy.map((item) => (
-            <div className="bar-group" key={item.day}>
+          {weeklyStudy.map((item, index) => (
+            <div
+              className="bar-group"
+              key={item.day}
+              onMouseEnter={() => setHoveredIndex(index)}
+              onMouseLeave={() =>
+                setHoveredIndex((current) => (current === index ? null : current))
+              }
+            >
               <div className="bars">
-                <span className="bar-label">{item.focus}</span>
+                <span className="bar-label">{formatBarLabel(item.focus)}</span>
+
+                {hoveredIndex === index ? (
+                  <div className="bar-tooltip" role="tooltip">
+                    <strong>{item.day}</strong>
+                    <span>
+                      <i className="legend-focus" />
+                      Focus
+                      <b>
+                        {formatBarLabel(item.focus)} {unitLabel}
+                      </b>
+                    </span>
+                    <span>
+                      <i className="legend-break" />
+                      Break
+                      <b>
+                        {formatBarLabel(item.break)} {unitLabel}
+                      </b>
+                    </span>
+                  </div>
+                ) : null}
 
                 <span
                   className="focus-bar"
-                  style={{ height: `${(item.focus / maxValue) * 100}%` }}
+                  style={{ height: `${(toDisplay(item.focus) / niceMax) * 100}%` }}
                 />
                 <span
                   className="break-bar"
-                  style={{ height: `${(item.break / maxValue) * 100}%` }}
+                  style={{ height: `${(toDisplay(item.break) / niceMax) * 100}%` }}
                 />
               </div>
 
@@ -963,12 +1013,12 @@ function WeeklyStudyChart({ weeklyStudy }: { weeklyStudy: ProfileWeeklyStudyItem
       <div className="legend">
         <span>
           <i className="legend-focus" />
-          Focus (h)
+          Focus ({unitLabel})
         </span>
 
         <span>
           <i className="legend-break" />
-          Break (h)
+          Break ({unitLabel})
         </span>
       </div>
     </section>
