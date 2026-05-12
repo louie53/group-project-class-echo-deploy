@@ -925,10 +925,7 @@ function WeeklyStudyChart({ weeklyStudy }: { weeklyStudy: ProfileWeeklyStudyItem
   // The server emits focus/break in hours. We pick the display unit from the
   // week's peak value: anything > 3h stays in hours; below that we switch to
   // minutes so short sessions don't render as flat slivers near the axis.
-  const dataMaxHours = weeklyStudy.reduce(
-    (acc, item) => Math.max(acc, item.focus, item.break),
-    0
-  );
+  const dataMaxHours = weeklyStudy.reduce((acc, item) => Math.max(acc, item.focus, item.break), 0);
   const useMinutes = dataMaxHours <= 3;
   const unitLabel = useMinutes ? 'min' : 'h';
   const axisTitle = useMinutes ? 'Minutes' : 'Hours';
@@ -945,8 +942,7 @@ function WeeklyStudyChart({ weeklyStudy }: { weeklyStudy: ProfileWeeklyStudyItem
     stepCandidates.find((step) => step * 4 >= dataMax) ?? stepCandidates[stepCandidates.length - 1];
   const niceMax = dataMax <= 0 ? stepCandidates[0] * 4 : niceStep * 4;
   const ticks = [niceMax, (niceMax * 3) / 4, niceMax / 2, niceMax / 4, 0];
-  const formatTick = (value: number) =>
-    Number.isInteger(value) ? `${value}` : value.toFixed(1);
+  const formatTick = (value: number) => (Number.isInteger(value) ? `${value}` : value.toFixed(1));
   const formatBarLabel = (hours: number) => {
     const value = toDisplay(hours);
     return Number.isInteger(value) ? `${value}` : value.toFixed(useMinutes ? 0 : 1);
@@ -971,7 +967,9 @@ function WeeklyStudyChart({ weeklyStudy }: { weeklyStudy: ProfileWeeklyStudyItem
               className="bar-group"
               key={item.day}
               onMouseEnter={() => setHoveredIndex(index)}
-              onMouseLeave={() => setHoveredIndex((current) => (current === index ? null : current))}
+              onMouseLeave={() =>
+                setHoveredIndex((current) => (current === index ? null : current))
+              }
             >
               <div className="bars">
                 <span className="bar-label">{formatBarLabel(item.focus)}</span>
