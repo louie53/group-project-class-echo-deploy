@@ -12,6 +12,7 @@ import buildingRoutes from './routes/buildingRoutes';
 import classroomRoutes from './routes/classroomRoutes';
 import profileRoutes from './routes/profileRoutes';
 import focusHistoryRoutes from './routes/focusHistoryRoutes';
+import focusRoomRoutes from './routes/focusRoomRoutes';
 import chatAdminRoutes from './routes/chatAdminRoutes';
 import mockupPresenceRoutes from './routes/mockupPresenceRoutes';
 
@@ -31,6 +32,7 @@ app.use('/api/buildings', buildingRoutes);
 app.use('/api/classrooms', classroomRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/focus-history', focusHistoryRoutes);
+app.use('/api/focus-room', focusRoomRoutes);
 app.use('/api/admin/chat-summary', chatAdminRoutes);
 app.use('/api/mockup/presence', mockupPresenceRoutes);
 

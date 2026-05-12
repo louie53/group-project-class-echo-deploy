@@ -513,21 +513,6 @@ const FocusRoomHost = ({ classroomId, classroom, building }: FocusRoomHostProps)
             </div>
           )}
 
-          {wasReplaced && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-              <div className="bg-[var(--bg-panel)] border-2 border-[var(--border)] rounded-md p-6 max-w-sm shadow-[3px_3px_0_0_var(--shadow)] text-center">
-                <p className="font-semibold text-[var(--ink)] mb-2">Signed in on another device</p>
-                <p className="text-sm text-[var(--ink-light)]">
-                  You were disconnected because the same account opened the app elsewhere. Refresh
-                  this page to take over the session here.
-                </p>
-                <p className="text-xs text-[var(--ink-light)] opacity-70 mt-3">
-                  This is expected — Rush Hours uses one active session per account.
-                </p>
-              </div>
-            </div>
-          )}
-
           {errorBanner && (
             <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-red-100 text-red-800 text-xs px-3 py-1 rounded shadow">
               {errorBanner}
