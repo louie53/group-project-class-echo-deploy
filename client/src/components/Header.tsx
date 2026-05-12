@@ -240,7 +240,7 @@ const Header: React.FC<HeaderProps> = ({ slot, transparent = false, compact = fa
             alt="User Avatar"
             className={`${avatarSize} rounded-none object-cover bg-[var(--bg-panel)] border-2 border-[var(--border)] [image-rendering:pixelated]`}
           />
-          <span>{user?.name ?? 'User'}</span>
+          <span>{user?.profile?.displayName ?? user?.name ?? 'User'}</span>
           <button
             type="button"
             onClick={logout}
