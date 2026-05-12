@@ -6,7 +6,7 @@ import { randomClassroomAvatar, randomProfileAvatar } from '../constants/avatars
 import User, { IUser } from '../models/User';
 import { issueEmailOtp, verifyEmailOtpCode } from '../services/emailAuthService';
 import { verifyGoogleIdToken } from '../services/googleAuthService';
-import { classroomBroadcastName, findCurrentClassroom, getUserSocket } from '../sockets/roomState';
+import { classroomBroadcastName, findCurrentClassroom, getUserSession } from '../sockets/roomState';
 import { FOCUS_ROOM_NAMESPACE } from '../sockets/socketAuth';
 import { AppError } from '../utils/AppError';
 import { getDisplayNameFromEmail, isValidEmail, normalizeEmail } from '../utils/auth';
@@ -439,10 +439,10 @@ export const updateCurrentUser = async (
     // endpoint disagreeing.
     const userId = req.user._id.toString();
     const io = req.app.get('io') as SocketIOServer | undefined;
-    const socketId = getUserSocket(userId);
-    if (io && socketId) {
+    const session = getUserSession(userId);
+    if (io && session) {
       const focusNs = io.of(FOCUS_ROOM_NAMESPACE);
-      const userSocket = focusNs.sockets.get(socketId);
+      const userSocket = focusNs.sockets.get(session.socketId);
       if (userSocket) {
         const classroomId = findCurrentClassroom(userSocket);
         if (classroomId) {

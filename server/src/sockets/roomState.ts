@@ -42,8 +42,17 @@ const classroomStates = new Map<string, Map<string, Member>>();
  */
 const classroomScenes = new Map<string, SceneId>();
 
-/** userId → socketId. Used to enforce one socket per user. */
-const userSockets = new Map<string, string>();
+/** Identity of an active focus-room session for one user. tabId is generated
+ *  client-side per browser tab and lets us distinguish "refresh same tab"
+ *  (same tabId — take over) from "open in another tab/device" (different
+ *  tabId — reject the new attempt). */
+export interface UserSession {
+  socketId: string;
+  tabId: string;
+}
+
+/** userId → UserSession. One active focus-room session per user. */
+const userSockets = new Map<string, UserSession>();
 
 const getOrCreate = (classroomId: string): Map<string, Member> => {
   let state = classroomStates.get(classroomId);
@@ -180,14 +189,15 @@ export const removeSocketFromAllClassrooms = (
   return removed;
 };
 
-export const getUserSocket = (userId: string): string | undefined => userSockets.get(userId);
+export const getUserSession = (userId: string): UserSession | undefined => userSockets.get(userId);
 
-export const setUserSocket = (userId: string, socketId: string): void => {
-  userSockets.set(userId, socketId);
+export const setUserSession = (userId: string, session: UserSession): void => {
+  userSockets.set(userId, session);
 };
 
-export const clearUserSocketIfMatches = (userId: string, socketId: string): void => {
-  if (userSockets.get(userId) === socketId) {
+export const clearUserSessionIfMatches = (userId: string, socketId: string): void => {
+  const existing = userSockets.get(userId);
+  if (existing && existing.socketId === socketId) {
     userSockets.delete(userId);
   }
 };

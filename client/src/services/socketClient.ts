@@ -1,5 +1,7 @@
 import { io, type Socket } from 'socket.io-client';
 
+import { getFocusRoomTabId } from '../utils/tabId';
+
 const FOCUS_ROOM_NAMESPACE = '/focus-room';
 
 const resolveSocketUrl = (): string | undefined => {
@@ -23,7 +25,7 @@ const resolveSocketUrl = (): string | undefined => {
 export const createFocusRoomSocket = (token: string): Socket => {
   const baseUrl = resolveSocketUrl();
   return io(`${baseUrl}${FOCUS_ROOM_NAMESPACE}`, {
-    auth: { token },
+    auth: { token, tabId: getFocusRoomTabId() },
     autoConnect: true,
     transports: ['websocket', 'polling'],
   });
