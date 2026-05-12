@@ -21,6 +21,37 @@ import type {
   User,
   UserProfile,
 } from '../types';
+import campusBanner from '../assets/icons/campus-banner.png';
+import levelTomato from '../assets/icons/level_tomato.png';
+import graduationCap from '../assets/icons/graduation-cap.png';
+import academicShield from '../assets/icons/academic_shield.png';
+import openBook from '../assets/icons/open_book.png';
+import clockIcon from '../assets/icons/clock.png';
+import coffee from '../assets/icons/coffee.png';
+import flame from '../assets/icons/flame.png';
+import clipboard from '../assets/icons/clipboard.png';
+import pencil from '../assets/icons/pencil.png';
+import lock from '../assets/icons/lock.png';
+import eye from '../assets/icons/eye.png';
+import calendar from '../assets/icons/calendar.png';
+import barChart from '../assets/icons/bar_chart.png';
+import nightMoon from '../assets/icons/night_moon.png';
+import trophy from '../assets/icons/trophy.png';
+import achievementBookworm from '../assets/icons/achievement-bookworm.png';
+import achievementEarlyBird from '../assets/icons/achievement-early-bird.png';
+import achievementDeepFocus from '../assets/icons/achievement-deep-focus.png';
+import achievementConsistent from '../assets/icons/achievement-consistent-learner.png';
+
+// Profile avatars are imported (with their resolver) via the shared
+// `constants/profileAvatars` module — the picker shows the selectable
+// subset, and `resolveProfileAvatar` translates a stored ID (or any
+// legacy URL) into the current build's hashed asset URL for rendering.
+// See that module's header comment for why DB storage moved to IDs.
+import {
+  type ProfileAvatar,
+  resolveProfileAvatar,
+  SELECTABLE_PROFILE_AVATARS,
+} from '../constants/profileAvatars';
 
 type VisibilityKey = 'nickname' | 'nationality' | 'major';
 
@@ -36,34 +67,28 @@ type EditableProfile = {
   countryCode: string;
 };
 
-const PREDEFINED_PROFILE_AVATARS = Array.from(
-  { length: 10 },
-  (_, index) => `/images/profileAvatar/${index + 1}.png`
-);
-const HEADER_AVATAR_FALLBACK = PREDEFINED_PROFILE_AVATARS[0];
-
 const IMG = {
-  campusBanner: '/images/placeholders/campus-banner.png',
-  apple: '/images/placeholders/level_tomato.png',
-  graduationCap: '/images/placeholders/graduation-cap.png',
-  academicShield: '/images/placeholders/academic_shield.png',
-  openBook: '/images/placeholders/open_book.png',
-  clock: '/images/placeholders/clock.png',
-  coffee: '/images/placeholders/coffee.png',
-  flame: '/images/placeholders/flame.png',
-  clipboard: '/images/placeholders/clipboard.png',
-  pencil: '/images/placeholders/pencil.png',
-  lock: '/images/placeholders/lock.png',
-  eye: '/images/placeholders/eye.png',
-  calendar: '/images/placeholders/calendar.png',
-  barChart: '/images/placeholders/bar_chart.png',
-  moon: '/images/placeholders/night_moon.png',
-  trophy: '/images/placeholders/trophy.png',
+  campusBanner,
+  apple: levelTomato,
+  graduationCap,
+  academicShield,
+  openBook,
+  clock: clockIcon,
+  coffee,
+  flame,
+  clipboard,
+  pencil,
+  lock,
+  eye,
+  calendar,
+  barChart,
+  moon: nightMoon,
+  trophy,
 
-  achievementBookworm: '/images/placeholders/achievement-bookworm.png',
-  achievementEarlyBird: '/images/placeholders/achievement-early-bird.png',
-  achievementDeepFocus: '/images/placeholders/achievement-deep-focus.png',
-  achievementConsistent: '/images/placeholders/achievement-consistent-learner.png',
+  achievementBookworm,
+  achievementEarlyBird,
+  achievementDeepFocus,
+  achievementConsistent,
 };
 
 const DEFAULT_PROFILE: Required<EditableProfile> = {
@@ -103,7 +128,7 @@ const toEditableProfile = (user: User | null): EditableProfile => ({
 export default function ProfileSetupPage() {
   const { user, updateProfileAvatar, updateProfile } = useAuth();
   const classroomAvatarOptions = CHARACTER_SPRITES.map((sprite) => sprite.id);
-  const profileAvatarOptions = PREDEFINED_PROFILE_AVATARS;
+  const profileAvatarOptions = SELECTABLE_PROFILE_AVATARS;
   const [editableProfile, setEditableProfile] = useState<EditableProfile>(() =>
     toEditableProfile(user)
   );
@@ -122,7 +147,10 @@ export default function ProfileSetupPage() {
   const [dashboard, setDashboard] = useState<ProfileDashboard | null>(null);
   const [isDashboardLoading, setIsDashboardLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
-  const selectedProfileAvatar = user?.avatar ?? HEADER_AVATAR_FALLBACK;
+  // Pass the raw stored value through to the picker; ProfileHero
+  // resolves it via resolveProfileAvatar for rendering and for matching
+  // the highlight against the option list.
+  const selectedProfileAvatar = user?.avatar ?? '';
 
   const countryOptions = useMemo(() => countryList().getData() as CountryOption[], []);
   const countryNameByCode = useMemo(
@@ -400,6 +428,9 @@ function ProfileHero({
   onAvatarClick,
   onAvatarSelect,
 }: {
+  /** Raw stored avatar value — could be a new ID (`avatar_3`), a legacy
+   *  path, an external URL, or empty. resolveProfileAvatar handles all
+   *  shapes; the picker callback hands back IDs only. */
   avatar: string;
   displayName: string;
   studyYear: string;
@@ -407,10 +438,14 @@ function ProfileHero({
   countryCode: string;
   countryName: string;
   showAvatarPicker: boolean;
-  avatarOptions: string[];
+  avatarOptions: ProfileAvatar[];
   onAvatarClick: () => void;
-  onAvatarSelect: (avatar: string) => void;
+  onAvatarSelect: (avatarId: string) => void;
 }) {
+  // Resolved once per render — both the preview image and the picker's
+  // is-selected check key off it, so legacy stored values still light up
+  // the correct option in the grid.
+  const selectedSrc = resolveProfileAvatar(avatar);
   return (
     <section className="profile-card-base profile-card">
       <div className="profile-avatar-panel">
@@ -420,7 +455,7 @@ function ProfileHero({
           onClick={onAvatarClick}
           aria-label="Change profile avatar"
         >
-          <img src={avatar} alt="Selected profile avatar" />
+          <img src={selectedSrc} alt="Selected profile avatar" />
         </button>
       </div>
 
@@ -448,13 +483,13 @@ function ProfileHero({
             <div className="avatar-picker" role="listbox" aria-label="Choose profile avatar">
               {avatarOptions.map((option, index) => (
                 <button
-                  key={option}
+                  key={option.id}
                   type="button"
-                  className={`avatar-option ${avatar === option ? 'is-selected' : ''}`}
-                  onClick={() => onAvatarSelect(option)}
+                  className={`avatar-option ${selectedSrc === option.src ? 'is-selected' : ''}`}
+                  onClick={() => onAvatarSelect(option.id)}
                   aria-label={`Select avatar ${index + 1}`}
                 >
-                  <img src={option} alt="" />
+                  <img src={option.src} alt="" />
                 </button>
               ))}
             </div>

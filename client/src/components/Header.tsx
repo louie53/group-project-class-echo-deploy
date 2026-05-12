@@ -6,6 +6,8 @@ import { Home, GraduationCap, User, LogOut } from './icons/PixelIcons';
 
 import { useAuth } from '../hooks/useAuth';
 import { useCurrentRoom } from '../hooks/useCurrentRoom';
+import logoImg from '../assets/ui/logo.png';
+import { resolveProfileAvatar } from '../constants/profileAvatars';
 
 interface HeaderProps {
   slot?: ReactNode | null;
@@ -186,7 +188,7 @@ const Header: React.FC<HeaderProps> = ({ slot, transparent = false, compact = fa
     >
       <div ref={brandRef} className={`flex items-center ${brandGap} shrink-0`}>
         <img
-          src="/logo.png"
+          src={logoImg}
           alt="Rush Hours"
           width={brandIconSize}
           height={brandIconSize}
@@ -234,10 +236,7 @@ const Header: React.FC<HeaderProps> = ({ slot, transparent = false, compact = fa
           className={`flex items-center ${dividerSpacing} border-l ${dividerBorder} ${fgTextLight} ${dividerText} font-medium`}
         >
           <img
-            src={
-              user?.avatar ??
-              'https://api.dicebear.com/7.x/pixel-art/svg?seed=ClassEcho&backgroundColor=faf3e2'
-            }
+            src={resolveProfileAvatar(user?.avatar)}
             alt="User Avatar"
             className={`${avatarSize} rounded-none object-cover bg-[var(--bg-panel)] border-2 border-[var(--border)] [image-rendering:pixelated]`}
           />

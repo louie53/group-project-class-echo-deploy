@@ -59,7 +59,3 @@ export interface RoomErrorPayload {
     | 'unknown_member';
   message: string;
 }
-
-export interface ConnectionReplacedPayload {
-  reason: 'signed_in_elsewhere';
-}

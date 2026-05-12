@@ -1123,8 +1123,9 @@
   pointer-events: auto;
   cursor: pointer;
   /* Visibility is driven by inline `opacity` from the cycle state machine.
-     Transition gives the fade-in/out look between bubbles. */
-  transition: opacity 0.4s ease-in-out;
+     Longer duration gives the passive overview a calmer breathing rhythm
+     instead of a snappy pop. */
+  transition: opacity 1s ease-in-out;
 }
 
 .campus-thought-bubble-tail {

@@ -1,6 +1,13 @@
-# Class Echo (MERN Stack Project)
+# Rush Hours
 
-Welcome to the Class Echo project repository. This document outlines the project setup, directory structure, development guidelines, code standards, and workflow rules.
+**Rush Hours** is a campus companion learning platform. It is built around two core features:
+
+- **Focused study in real campus spaces.** Users can pick a classroom or study room on campus and enter a focus session, studying alongside others who are present in the same room.
+- **In-space communication.** When users share the same space, they can talk to each other directly through Rush Hours — no need to swap social-media handles to reach a classmate, and conversations stay out of the way of any ongoing lecture.
+
+🌐 **Live demo:** https://main.d105qt3p8qogsu.amplifyapp.com/
+
+---
 
 ## 🚀 Getting Started
 

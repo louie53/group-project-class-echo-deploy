@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react';
 import { MessageCircle, Send } from './icons/PixelIcons';
 import type { ChatMessage } from '../types/chatMessage';
+import { resolveProfileAvatar } from '../constants/profileAvatars';
 
 interface PendingMessage {
   messageId?: string;
@@ -208,7 +209,7 @@ const RealtimeChat: React.FC<RealtimeChatProps> = ({
               }`}
             >
               <img
-                src={msg.avatar}
+                src={resolveProfileAvatar(msg.avatar)}
                 alt={`${msg.name}'s avatar`}
                 className="w-10 h-10 rounded-none object-cover flex-shrink-0 bg-[var(--bg)] border-2 border-[var(--border)] [image-rendering:pixelated]"
               />

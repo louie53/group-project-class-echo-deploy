@@ -5,11 +5,11 @@ import FocusHistory from '../models/FocusHistory';
 import { logger } from '../utils/logger';
 import {
   addMember,
-  clearUserSocketIfMatches,
+  clearUserSessionIfMatches,
   EMPTY_MEMBER_STATUS,
   getClassroomScene,
   getMembers,
-  getUserSocket,
+  getUserSession,
   isSeatFree,
   type Member,
   pickRandomFreeSeat,
@@ -227,9 +227,9 @@ export const registerFocusRoomHandlers = (socket: Socket, namespace: Namespace):
     }
 
     // Only clear userSockets if it still points to this socket. If a newer
-    // socket replaced us, do not wipe the new entry.
-    if (getUserSocket(userId) === socket.id) {
-      clearUserSocketIfMatches(userId, socket.id);
+    // socket replaced us (same-tab takeover), do not wipe the new entry.
+    if (getUserSession(userId)?.socketId === socket.id) {
+      clearUserSessionIfMatches(userId, socket.id);
     }
 
     // Close any in-progress focus_history records for this user. The

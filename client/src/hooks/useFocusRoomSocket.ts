@@ -15,6 +15,13 @@ import type {
 } from '../types/focusRoomSocket';
 import { logger } from '../utils/logger';
 
+// Matches the error message thrown by the server's singleConnectionMiddleware
+// (server/src/sockets/socketAuth.ts → ERR_IN_SESSION_ELSEWHERE) when another
+// tab/device is already holding the session. RoomRouteBinder's preflight
+// normally catches this before mount; this handles the race where preflight
+// passes but a concurrent tab claims the session before our handshake lands.
+const ERR_IN_SESSION_ELSEWHERE = 'in_session_elsewhere';
+
 export interface UseFocusRoomSocketResult {
   isConnected: boolean;
   members: FocusRoomMember[];
@@ -77,8 +84,6 @@ export const useFocusRoomSocket = (
         classroomId,
         preferredSeatId: preferredSeatIdRef.current,
       });
-      //Chat history is not loaded by policy.
-      // socket.emit('chat:load'); // Chat history can be loaded immediately on connect since the server queues messages until join is processed.
     });
 
     socket.on('disconnect', () => {
@@ -87,6 +92,15 @@ export const useFocusRoomSocket = (
 
     socket.on('connect_error', (err: Error) => {
       logger.error('useFocusRoomSocket', 'Socket connect error', err);
+      if (err.message === ERR_IN_SESSION_ELSEWHERE) {
+        // Race: RoomRouteBinder's preflight passed but another tab claimed
+        // the session before our handshake landed. Stop reconnect attempts
+        // and signal upward; the host will leaveRoom() so RoomRouteBinder
+        // re-runs preflight and shows the rejection UI.
+        socket.io.reconnection(false);
+        setWasReplaced(true);
+        return;
+      }
       setLastError({ code: 'invalid_classroom', message: err.message });
     });
 
@@ -129,11 +143,6 @@ export const useFocusRoomSocket = (
       // Any server-side error means the in-flight seat request (if any) has resolved.
       pendingSeatIdRef.current = null;
       setPendingSeatId(null);
-    });
-
-    socket.on('connection:replaced', () => {
-      logger.warn('useFocusRoomSocket', 'Connection replaced by another device');
-      setWasReplaced(true);
     });
 
     return () => {
