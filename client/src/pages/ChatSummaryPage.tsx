@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import apiClient from '../services/apiClient';
 import './ChatSummaryPage.css';
+import { resolveProfileAvatar } from '../constants/profileAvatars';
 
 type ChatAction = 'allow' | 'warn' | 'block';
 type SortType = 'blocked' | 'warned' | 'forced' | 'total' | 'name';
@@ -364,7 +365,7 @@ const ChatSummaryPage = () => {
                           onClick={() => toggleExpanded(user.userId)}
                         >
                           <img
-                            src={user.avatar}
+                            src={resolveProfileAvatar(user.avatar)}
                             alt={`${user.name}'s avatar`}
                             className="chat-summary-avatar"
                           />
