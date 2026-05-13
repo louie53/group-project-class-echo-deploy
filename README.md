@@ -7,12 +7,62 @@
 
 🌐 **Live demo:** https://main.d105qt3p8qogsu.amplifyapp.com/
 
+![Rush Hours overview](./docs/assets/overview.gif)
+
+---
+
+## 📋 Project Management & Process
+
+### Weekly meetings
+Meeting minutes from our weekly team meetings are kept under
+[`docs/meeting_record/`](./docs/meeting_record/), one file per meeting.
+
+> The original commit history for these files lives on the `meeting_record` branch — they have been copied into `main` here for easier access.
+
+### Task breakdown & assignment
+All feature work, bugs, and per-member assignments are tracked as tickets on
+our **GitHub Project board** — see the *Projects* tab of this repository.
+
+### Proposal scope coverage
+
+All **Must-have features** from our original team proposal have been delivered:
+
+- Login Module
+- User Setting Module
+- Building and Classroom Selection Module
+- Focus Room Module
+  - Focus Timer Module
+  - Dynamic Display Module
+    - Selectable Privacy Exposure Levels
+    - Vivid Interactive Display
+- Real-time Chat Module
+
+Beyond the original proposal scope, we additionally delivered:
+
+- **Campus Overview** — a top-level live view of which buildings are currently active
+- **AI moderation for the Real-time Chat Module** — chat content is filtered through the OpenAI Moderations API
+
+---
+
+## 👥 Team Contributions
+
+All members contributed ideas during design discussions and took part in testing across the project. The table below highlights the specific features each member primarily led.
+
+| Member | GitHub | Primary Contributions |
+|---|---|---|
+| **Frank Chen** | `Frank Chen` / `xpchenfrank` | project coordination, design system, Focus Room implementation, automated testing infrastructure, final cross-feature integration |
+| **Louie Liu** | `Louie Liu` / `louie53` | project scaffolding, coding conventions & branching workflow, GitHub Actions CI setup, Campus selection page, production deployment configuration |
+| **Sejong Kin** | `ksj20833` | chat feature, AI-based content moderation |
+| **Gia Jia** | `Jieyu Jia` / `magee` | Focus Room timer, overall UI styling |
+| **Cendong Lu** | `clu518-sudo` | user profile management, Focus History UI, meeting minutes |
+| **Ivan Qian** | `Ivan` | Google OAuth sign-in, email OTP registration, user session management |
+
 ---
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) (v18 or higher recommended)
+- [Node.js](https://nodejs.org/) v20 or higher (CI runs Node 22)
 - [npm](https://www.npmjs.com/)
 
 ### Deployment
@@ -27,10 +77,12 @@ A comprehensive guide for deploying both the Frontend (AWS Amplify) and Backend 
    npm install
    ```
 
-2. **Setup Environment Variables:**
-   - Client: Create a `.env` file in the `client/` directory (e.g., for `VITE_API_URL`).
-   - Server: Create a `.env` file in the `server/` directory (e.g., for `PORT`, `MONGO_URI`).
-   > **Note:** The database connection string (`MONGODB_URI`) is not committed to the repository. Please obtain it from the group chat and place it in `server/.env`.
+2. **Set up environment variables:**
+   Download `client.env` and `server.env` from the **Project — Private info / API key / etc submission** page on Canvas. Place them into the respective sub-packages and rename each to `.env`:
+   ```bash
+   mv client.env client/.env
+   mv server.env server/.env
+   ```
 
 3. **Run the Project (Development):**
    Open two terminal windows:
@@ -147,3 +199,61 @@ Our repository operates on a Feature Branching workflow based off of `main`.
    - Create a PR against `main` to trigger CI.
    - **Up-to-Date Requirement:** Your PR branch MUST be up to date with `main` before merging. The GitHub Actions CI check will fail if your branch is behind `main`. Pull `origin main` locally to resolve conflicts before pushing.
    - **Protection Rule:** PRs must pass CI checks and obtain **2 teammate approvals** before merging.
+
+---
+
+## 🧪 Testing
+
+The project uses **[Vitest](https://vitest.dev/)** as the test runner for both client and server, with coverage reporting via `@vitest/coverage-v8`.
+
+### Test stack
+
+|  | Client | Server |
+|---|---|---|
+| Runner | Vitest (jsdom) | Vitest (Node) |
+| Helpers | `@testing-library/react`, `user-event`, `jest-dom` | `supertest` (HTTP), `mongodb-memory-server` (isolated DB per suite) |
+
+### How to run
+
+From either `client/` or `server/`:
+
+```bash
+npm test            # watch mode
+npm run test:run    # single run
+npm run test:coverage   # generate coverage report
+```
+
+### What is covered
+
+Because the product's core user interaction lives in the **focus room** (entering a classroom, recording focus sessions, signing in via OTP to get there), our automated tests concentrate on those backend paths plus the user-visible refresh guard that protects active sessions:
+
+- **Focus history API** (`POST /api/focus-history`, `PATCH .../close`) — success cases, validation errors, auth gating, idempotent close, cross-user isolation
+- **Profile dashboard aggregation** — totals, study streak, in-progress exclusion, auth
+- **Email OTP service** — code issuance with hash-only storage, rollback on email send failure
+- **`RefreshGuard` component** — F5 / Cmd-R confirmation dialog behavior
+- **`countryNameFromCode` utility** — case-insensitive lookup with fallback
+
+### Data isolation
+
+- **Tests** never hit any real database. [`server/vitest.setup.ts`](./server/vitest.setup.ts) strips `MONGODB_URI` at startup, and each suite spins up its own in-memory MongoDB instance.
+- **Development** connects to a `test` database, while **production** uses a dedicated `rush-hours` database on the same cluster. The two are fully isolated — no development data ever lands in production.
+
+### Pre-submission smoke testing
+
+Before submission, we initialized the production `rush-hours` database from scratch and the **entire team** ran a coordinated round of **end-to-end smoke testing** during a lab session, walking through the full focus-room flow on the live deployment to confirm every member's feature works in production.
+
+### CI integration
+
+Every PR against `main` automatically runs both test suites via dedicated workflows ([`backend-tests.yml`](./.github/workflows/backend-tests.yml), [`frontend-tests.yml`](./.github/workflows/frontend-tests.yml)) with path filtering, so frontend-only changes don't trigger backend tests and vice versa.
+
+---
+
+## 🚀 Learning Beyond Course Material
+
+Several parts of the system go beyond standard MERN coursework:
+
+- **Real-time presence and chat** via Socket.IO, with cross-tab session enforcement and reconnection-aware handlers
+- **Email OTP authentication** using [Resend](https://resend.com) — hash-only OTP storage, TTL + resend cooldown + attempt limits, with rollback when email delivery fails
+- **Google OAuth** sign-in alongside the OTP flow
+- **AI-powered content moderation** for chat via the OpenAI Moderations API
+- **Production deployment**: AWS EC2 with Docker + Nginx reverse proxy + Certbot SSL on a free DuckDNS domain — full runbook in [DEPLOYMENT.md](./DEPLOYMENT.md)
