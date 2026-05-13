@@ -71,7 +71,7 @@ Whenever you finish a backend feature and it's merged into `main`, build a new D
    ```
 4. Connect to the server via SSH:
    ```bash
-   ssh -i path/to/classecho-key.pem ubuntu@13.211.239.46
+   ssh -i path/to/classecho-key.pem ubuntu@3.106.244.236
    ```
 
 ### Step 3: Update and Restart the Container (EC2 Server)
@@ -114,7 +114,7 @@ Once you are logged into the EC2 server (`ubuntu@ip-172-31-xx-xx`), follow these
 ## 🌍 3. SSL & Domain Configuration (DuckDNS)
 
 ### Why do we need DuckDNS?
-Our frontend is hosted on AWS Amplify, which securely serves the application over **HTTPS**. However, our backend runs on an AWS EC2 instance. If the backend only uses a bare IP address (e.g., `http://13.211.239.46:5001`), modern web browsers will block the frontend from communicating with it due to **Mixed Content Security Restrictions** (browsers prevent secure HTTPS sites from making requests to insecure HTTP endpoints).
+Our frontend is hosted on AWS Amplify, which securely serves the application over **HTTPS**. However, our backend runs on an AWS EC2 instance. If the backend only uses a bare IP address (e.g., `http://3.106.244.236:5001`), modern web browsers will block the frontend from communicating with it due to **Mixed Content Security Restrictions** (browsers prevent secure HTTPS sites from making requests to insecure HTTP endpoints).
 
 To solve this, the backend must also use HTTPS. Obtaining an SSL certificate (e.g., via Let's Encrypt) requires a domain name, as certificate authorities do not typically issue SSL certificates for bare IP addresses. 
 **DuckDNS** provides a free dynamic DNS service that allows us to map a custom domain (e.g., `your-app-name.duckdns.org`) to our EC2 IP address. 
@@ -123,7 +123,7 @@ To solve this, the backend must also use HTTPS. Obtaining an SSL certificate (e.
 To set this up on the EC2 instance, we use **Nginx** as a reverse proxy and **Certbot** for automatic SSL certificate generation. 
 Nginx acts as the "gatekeeper" — it stands at the front, listening to the default internet ports (80 for HTTP and 443 for HTTPS) to intercept all external requests, and then securely routes them internally to our Docker container running on port 5001.
 
-1. **Register a Domain**: Go to [DuckDNS](https://www.duckdns.org/), log in, and create a free subdomain pointing to the AWS EC2 Public IPv4 address (`13.211.239.46`).
+1. **Register a Domain**: Go to [DuckDNS](https://www.duckdns.org/), log in, and create a free subdomain pointing to the AWS EC2 Public IPv4 address (`3.106.244.236`).
 2. **Install Nginx on EC2**:
    ```bash
    sudo apt update
