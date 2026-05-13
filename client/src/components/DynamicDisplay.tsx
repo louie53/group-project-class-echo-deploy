@@ -4,6 +4,7 @@
 import { useRef, useCallback, useState, useEffect, useMemo } from 'react';
 import type { CharacterSprite } from '../constants/characterSprites';
 import { ROOM_SCENES, type SceneId, type SceneSeat } from '../constants/roomScenes';
+import CountryFlag from './CountryFlag';
 
 interface DynamicDisplayProps {
   /**
@@ -29,6 +30,7 @@ interface DynamicDisplayProps {
 /** Seated character display info */
 export interface CharacterInfo {
   nickname: string;
+  /** ISO 3166-1 alpha-2 country code; rendered as a flag via <CountryFlag />. */
   nationality: string;
   major: string;
   thoughts: string[];
@@ -285,7 +287,7 @@ const SeatCharacterView: React.FC<{
             }}
           >
             <div className="flex items-center gap-1 mb-0.5">
-              <span className="text-[11px] leading-none">{info.nationality}</span>
+              <CountryFlag cc={info.nationality} className="text-[11px] leading-none" />
               <span className="text-[11px] font-semibold text-gray-800 truncate leading-tight">
                 {info.nickname}
               </span>

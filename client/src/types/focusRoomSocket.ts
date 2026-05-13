@@ -5,6 +5,7 @@ export interface RoomUserProfile {
   _id: string;
   name: string;
   avatar: string;
+  /** ISO 3166-1 alpha-2 country code (e.g. "KR"); empty string = unset/hidden. */
   nationality: string;
   major: string;
   roomAvatarUrl: string;

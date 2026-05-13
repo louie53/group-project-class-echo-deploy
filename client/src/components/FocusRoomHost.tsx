@@ -15,7 +15,6 @@ import type {
   FocusRoomMemberStatus,
   RoomUserProfile,
 } from '../types/focusRoomSocket';
-import { flagFromCountryCode } from '../utils/flag';
 import { useChat } from '../hooks/useChat';
 import { useAuth } from '../hooks/useAuth';
 import { useCurrentRoom } from '../hooks/useCurrentRoom';
@@ -68,17 +67,15 @@ const memberToSeated = (
   profile: RoomUserProfile | undefined
 ): SeatedCharacter => {
   const sprite = findCharacterSprite(profile?.roomAvatarUrl || DEFAULT_CHARACTER_ID);
-  const flag = flagFromCountryCode(profile?.nationality ?? '');
-  // Show flag only; the country code abbreviation is dropped because its
-  // visual styling is inconsistent across emoji renderers.
-  const nationalityDisplay = flag || '';
 
   return {
     seatId: member.seatId,
     sprite,
     info: {
+      // ISO 3166-1 alpha-2 country code; consumer (DynamicDisplay) renders
+      // it via <CountryFlag />. Empty string means hidden/unset.
+      nationality: profile?.nationality ?? '',
       nickname: profile?.name || 'Anonymous',
-      nationality: nationalityDisplay,
       major: profile?.major ?? '',
       thoughts: buildThoughts(member.status),
     },
