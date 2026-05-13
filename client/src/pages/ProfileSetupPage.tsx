@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Select, { type SingleValue } from 'react-select';
 import countryList from 'react-select-country-list';
-import ReactCountryFlag from 'react-country-flag';
 import { toast } from 'sonner';
 import './ProfileSetupPage.css';
+import CountryFlag from '../components/CountryFlag';
 import {
   CHARACTER_SPRITES,
   DEFAULT_CHARACTER_ID,
@@ -504,11 +504,10 @@ function ProfileHero({
         <InfoLine icon={<img src={IMG.openBook} alt="" />} text={major} />
         <InfoLine
           icon={
-            <ReactCountryFlag
+            <CountryFlag
               className="country-flag"
-              countryCode={countryCode || DEFAULT_PROFILE.countryCode}
-              svg
-              aria-label={countryName}
+              cc={countryCode || DEFAULT_PROFILE.countryCode}
+              ariaLabel={countryName}
             />
           }
           text={countryName}
@@ -688,12 +687,7 @@ function EditableCountryRow({
         <strong className="flag-value">
           {value ? (
             <>
-              <ReactCountryFlag
-                className="country-flag"
-                countryCode={value.value}
-                svg
-                aria-label={value.label}
-              />
+              <CountryFlag className="country-flag" cc={value.value} ariaLabel={value.label} />
               {value.label}
             </>
           ) : (

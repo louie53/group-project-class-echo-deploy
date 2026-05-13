@@ -4,7 +4,7 @@ import { findCharacterSprite } from '../constants/characterSprites';
 import { useBuildingThoughtCycle } from '../hooks/useBuildingThoughtCycle';
 import type { OverviewMember } from '../services/buildingService';
 import type { Building } from '../types';
-import { flagFromCountryCode } from '../utils/flag';
+import CountryFlag from './CountryFlag';
 
 interface BuildingThoughtBubbleProps {
   building: Building;
@@ -40,8 +40,8 @@ export default function BuildingThoughtBubble({
   if (members.length === 0 || !currentMember) return null;
 
   const sprite = findCharacterSprite(currentMember.roomAvatarUrl);
-  const flag = flagFromCountryCode(currentMember.nationality);
-  const showNameLine = !!currentMember.name || !!flag;
+  const hasFlag = !!currentMember.nationality && /^[A-Za-z]{2}$/.test(currentMember.nationality);
+  const showNameLine = !!currentMember.name || hasFlag;
   // Caret only shows while typing is in progress; once the full text is
   // out, the bubble holds its 5–10s and the cursor would just be noise.
   const isTyping = typedText.length < currentMember.display.text.length;
@@ -71,7 +71,7 @@ export default function BuildingThoughtBubble({
           </div>
           {showNameLine && (
             <div className="campus-thought-bubble-name-row">
-              {flag && <span className="campus-thought-bubble-flag">{flag}</span>}
+              <CountryFlag cc={currentMember.nationality} className="campus-thought-bubble-flag" />
               {currentMember.name && (
                 <span className="campus-thought-bubble-name">{currentMember.name}</span>
               )}
