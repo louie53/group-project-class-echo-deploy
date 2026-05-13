@@ -7,6 +7,8 @@
 
 🌐 **Live demo:** https://main.d105qt3p8qogsu.amplifyapp.com/
 
+📄 **Original proposal:** [Team Echo Proposal (PDF)](./docs/original_proposal.pdf)
+
 ![Rush Hours overview](./docs/assets/overview.gif)
 
 ---
@@ -50,11 +52,11 @@ All members contributed ideas during design discussions and took part in testing
 
 | Member | GitHub | Primary Contributions |
 |---|---|---|
-| **Frank Chen** | `Frank Chen` / `xpchenfrank` | project coordination, design system, Focus Room implementation, automated testing infrastructure, final cross-feature integration |
-| **Louie Liu** | `Louie Liu` / `louie53` | project scaffolding, coding conventions & branching workflow, GitHub Actions CI setup, Campus selection page, production deployment configuration |
+| **Frank Chen** | `Frank Chen` / `xpchenfrank` | project coordination, design system, focus room implementation, automated testing infrastructure, final cross-feature integration |
+| **Louie Liu** | `Louie Liu` / `louie53` | project scaffolding, coding conventions & branching workflow, GitHub Actions CI setup, campus selection page, production deployment configuration |
 | **Sejong Kin** | `ksj20833` | chat feature, AI-based content moderation |
-| **Gia Jia** | `Jieyu Jia` / `magee` | Focus Room timer, overall UI styling |
-| **Cendong Lu** | `clu518-sudo` | user profile management, Focus History UI, meeting minutes |
+| **Gia Jia** | `Jieyu Jia` / `magee` | focus room timer, overall UI styling |
+| **Cendong Lu** | `clu518-sudo` | user profile management, focus history UI, meeting minutes |
 | **Ivan Qian** | `Ivan` | Google OAuth sign-in, email OTP registration, user session management |
 
 ---
@@ -84,7 +86,7 @@ A comprehensive guide for deploying both the Frontend (AWS Amplify) and Backend 
    mv server.env server/.env
    ```
 
-3. **Run the Project (Development):**
+3. **Run the project (development):**
    Open two terminal windows:
    - **Terminal 1 (Frontend):**
      ```bash
@@ -211,7 +213,7 @@ The project uses **[Vitest](https://vitest.dev/)** as the test runner for both c
 |  | Client | Server |
 |---|---|---|
 | Runner | Vitest (jsdom) | Vitest (Node) |
-| Helpers | `@testing-library/react`, `user-event`, `jest-dom` | `supertest` (HTTP), `mongodb-memory-server` (isolated DB per suite) |
+| Helpers | `@testing-library/react`, `user-event`, `jest-dom` | `supertest` (HTTP), `mongodb-memory-server` (isolated DB per test file) |
 
 ### How to run
 
@@ -230,12 +232,12 @@ Because the product's core user interaction lives in the **focus room** (enterin
 - **Focus history API** (`POST /api/focus-history`, `PATCH .../close`) — success cases, validation errors, auth gating, idempotent close, cross-user isolation
 - **Profile dashboard aggregation** — totals, study streak, in-progress exclusion, auth
 - **Email OTP service** — code issuance with hash-only storage, rollback on email send failure
-- **`RefreshGuard` component** — F5 / Cmd-R confirmation dialog behavior
+- **`RefreshGuard` component** — F5 confirmation dialog opens / closes (Escape, Stay, Refresh-anyway button behavior)
 - **`countryNameFromCode` utility** — case-insensitive lookup with fallback
 
 ### Data isolation
 
-- **Tests** never hit any real database. [`server/vitest.setup.ts`](./server/vitest.setup.ts) strips `MONGODB_URI` at startup, and each suite spins up its own in-memory MongoDB instance.
+- **Tests** never hit any real database. [`server/vitest.setup.ts`](./server/vitest.setup.ts) strips `MONGODB_URI` at startup, and each test file spins up its own in-memory MongoDB instance.
 - **Development** connects to a `test` database, while **production** uses a dedicated `rush-hours` database on the same cluster. The two are fully isolated — no development data ever lands in production.
 
 ### Pre-submission smoke testing
